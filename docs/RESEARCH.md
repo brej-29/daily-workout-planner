@@ -93,7 +93,10 @@ Go with **Option A**, using **Streamlit-free FastAPI + HTMX (mobile-friendly)**,
 
 Success test: someone can clone, run one command, create a profile, do a workout, and next session see a correct "try 62.5 kg × 8" suggestion — with no internet.
 
-## 6. Decisions needed from you
+## 6. Decisions (answered)
+Built as **Option A inside Streamlit**: beginners plus portfolio showcase, AI at the centre, strength + bodyweight + cardio + mobility, public-domain exercise data (free-exercise-db, Unlicense; its photos are not shipped because their licence is unclear), packaged as a desktop app/.exe. See the README.
+
+### Original questions
 1. Primary user: you/gym-goers, home-workout beginners, or a portfolio showcase? (affects UI polish vs. depth)
 2. Stack: stay Python (FastAPI+HTMX recommended) or open to TypeScript?
 3. Should AI be central, optional, or absent?
