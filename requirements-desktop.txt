@@ -1,0 +1,3 @@
+# Extra packages for the desktop window and the .exe build
+pywebview>=5.0
+pyinstaller>=6.10

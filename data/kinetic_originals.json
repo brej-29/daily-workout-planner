@@ -1,0 +1,211 @@
+[
+  {
+    "id": "k_Brisk_Walk",
+    "name": "Brisk Walk",
+    "force": null,
+    "level": "beginner",
+    "mechanic": null,
+    "equipment": "body only",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "instructions": [
+      "Walk outdoors or around your home at a pace where you can talk in short sentences but not sing.",
+      "Swing your arms naturally and stand tall, eyes forward.",
+      "Keep the pace steady for the whole duration; slow down if you cannot speak comfortably."
+    ],
+    "category": "cardio",
+    "images": []
+  },
+  {
+    "id": "k_March_In_Place",
+    "name": "March in Place",
+    "force": null,
+    "level": "beginner",
+    "mechanic": null,
+    "equipment": "body only",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "abdominals"
+    ],
+    "instructions": [
+      "Stand tall with your feet hip-width apart.",
+      "Lift one knee toward hip height, then the other, swinging the opposite arm.",
+      "Find a rhythm that raises your breathing. Lift the knees higher to make it harder."
+    ],
+    "category": "cardio",
+    "images": []
+  },
+  {
+    "id": "k_Stair_Climbs",
+    "name": "Stair Climbs",
+    "force": null,
+    "level": "beginner",
+    "mechanic": null,
+    "equipment": "body only",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "calves"
+    ],
+    "instructions": [
+      "Use a flight of stairs with a handrail.",
+      "Walk up at a steady pace, placing your whole foot on each step.",
+      "Walk down slowly holding the rail. Repeat for the set duration."
+    ],
+    "category": "cardio",
+    "images": []
+  },
+  {
+    "id": "k_Leg_Swings",
+    "name": "Leg Swings",
+    "force": "pull",
+    "level": "beginner",
+    "mechanic": null,
+    "equipment": "body only",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "adductors",
+      "abductors"
+    ],
+    "instructions": [
+      "Hold a wall or chair for balance.",
+      "Swing one leg forward and back like a pendulum, keeping your torso upright.",
+      "Start small and let the swing get bigger. Do 10 per leg, then switch."
+    ],
+    "category": "stretching",
+    "images": []
+  },
+  {
+    "id": "k_Worlds_Greatest_Stretch",
+    "name": "World's Greatest Stretch",
+    "force": "pull",
+    "level": "beginner",
+    "mechanic": null,
+    "equipment": "body only",
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "quadriceps",
+      "middle back",
+      "shoulders"
+    ],
+    "instructions": [
+      "Step into a long lunge with your right foot forward and both hands on the floor.",
+      "Drop your right elbow toward the inside of your right foot.",
+      "Rotate and reach your right arm to the ceiling, following it with your eyes.",
+      "Return your hand to the floor and step back. Alternate sides."
+    ],
+    "category": "stretching",
+    "images": []
+  },
+  {
+    "id": "k_Bird_Dog",
+    "name": "Bird Dog",
+    "force": "static",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "lower back"
+    ],
+    "secondaryMuscles": [
+      "abdominals",
+      "glutes",
+      "shoulders"
+    ],
+    "instructions": [
+      "Start on hands and knees, hands under shoulders and knees under hips.",
+      "Brace your stomach as if about to be poked.",
+      "Reach your right arm forward and left leg back until both are level with your body. Hold for a breath.",
+      "Return slowly and switch sides without letting your hips rock."
+    ],
+    "category": "strength",
+    "images": []
+  },
+  {
+    "id": "k_Thoracic_Open_Book",
+    "name": "Open Book Rotation",
+    "force": "pull",
+    "level": "beginner",
+    "mechanic": null,
+    "equipment": "body only",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "instructions": [
+      "Lie on your side with knees bent to 90 degrees and arms straight in front of you, palms together.",
+      "Keeping your knees stacked, open the top arm like a book, rotating your chest toward the ceiling.",
+      "Follow your hand with your eyes, pause, then close the book. Do all reps on one side, then switch."
+    ],
+    "category": "stretching",
+    "images": []
+  },
+  {
+    "id": "k_Prone_YTW",
+    "name": "Prone Y-T-W Raise",
+    "force": "pull",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "traps",
+      "lower back"
+    ],
+    "instructions": [
+      "Lie face down with arms overhead, thumbs pointing up, forehead resting on a folded towel.",
+      "Squeeze your shoulder blades together and lift your arms a few centimetres into a Y shape. Lower.",
+      "Repeat with arms straight out to the sides (T), then bent with elbows tucked (W). One Y-T-W is one rep.",
+      "Keep your neck long and lift only as high as you can without arching your lower back."
+    ],
+    "category": "strength",
+    "images": []
+  },
+  {
+    "id": "k_Doorframe_Row",
+    "name": "Doorframe Row",
+    "force": "pull",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "secondaryMuscles": [
+      "lats",
+      "biceps",
+      "forearms"
+    ],
+    "instructions": [
+      "Stand in an open doorway and grip both sides of a sturdy door frame at chest height.",
+      "Walk your feet closer to the frame and lean back with straight arms and a straight body.",
+      "Pull your chest toward the frame by squeezing your shoulder blades, then lower slowly.",
+      "Walk your feet closer to the frame to make it harder, further away to make it easier."
+    ],
+    "category": "strength",
+    "images": []
+  }
+]

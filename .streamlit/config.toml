@@ -1,0 +1,39 @@
+[server]
+enableStaticServing = true
+maxUploadSize = 10
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showSidebarNavigation = false
+showErrorDetails = "stacktrace"
+
+[theme]
+base = "dark"
+primaryColor = "#FF5B23"
+backgroundColor = "#09090B"
+secondaryBackgroundColor = "#16161A"
+textColor = "#F3EEE6"
+font = "Bricolage, system-ui, sans-serif"
+headingFont = "Unbounded, system-ui, sans-serif"
+codeFont = "JetBrains Mono, monospace"
+baseRadius = "14px"
+showWidgetBorder = true
+chartCategoricalColors = ["#FF5B23", "#FF3E7A", "#8F7BFF", "#FFC23D", "#D4FF3F", "#5CE1E6"]
+
+[[theme.fontFaces]]
+family = "Bricolage"
+url = "app/static/fonts/BricolageGrotesque.ttf"
+weight = "200 800"
+
+[[theme.fontFaces]]
+family = "Unbounded"
+url = "app/static/fonts/Unbounded.ttf"
+weight = "200 900"
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/JetBrainsMono.ttf"
+weight = "100 800"
