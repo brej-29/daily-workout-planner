@@ -64,11 +64,11 @@ GRAIN = (
 )
 
 CSS = r"""
-@font-face{font-family:'Unbounded';src:url('/app/static/fonts/Unbounded.ttf') format('truetype');font-weight:200 900;font-display:swap}
-@font-face{font-family:'Bricolage';src:url('/app/static/fonts/BricolageGrotesque.ttf') format('truetype');font-weight:200 800;font-display:swap}
-@font-face{font-family:'Instrument Serif';src:url('/app/static/fonts/InstrumentSerif-Italic.ttf') format('truetype');font-style:italic;font-display:swap}
-@font-face{font-family:'Instrument Serif';src:url('/app/static/fonts/InstrumentSerif-Regular.ttf') format('truetype');font-style:normal;font-display:swap}
-@font-face{font-family:'JetBrains Mono';src:url('/app/static/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;font-display:swap}
+@font-face{font-family:'Unbounded';src:url('app/static/fonts/Unbounded.ttf') format('truetype');font-weight:200 900;font-display:swap}
+@font-face{font-family:'Bricolage';src:url('app/static/fonts/BricolageGrotesque.ttf') format('truetype');font-weight:200 800;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url('app/static/fonts/InstrumentSerif-Italic.ttf') format('truetype');font-style:italic;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url('app/static/fonts/InstrumentSerif-Regular.ttf') format('truetype');font-style:normal;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('app/static/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;font-display:swap}
 
 :root{
   --ink:#09090B; --ink2:#111114; --ink3:#18181C; --line:rgba(243,238,230,.08); --line2:rgba(243,238,230,.14);
@@ -207,6 +207,7 @@ p,li,label,span,div{font-family:inherit}
 [data-testid="stButton"] button p,[data-testid="stDownloadButton"] button p{font:inherit!important}
 button[data-testid="stBaseButton-primary"]{background:linear-gradient(180deg,#FF7A45 0%,#FF5B23 55%,#E9471A 100%)!important;color:#140803!important;border:0!important;
   box-shadow:0 14px 40px -14px rgba(255,91,35,.9),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.15)}
+button[data-testid="stBaseButton-primary"]:disabled{opacity:.35;box-shadow:none!important;pointer-events:none}
 button[data-testid="stBaseButton-primary"]::after{content:"";position:absolute;top:0;left:0;width:30%;height:100%;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-120%) skewX(-20deg)}
 button[data-testid="stBaseButton-primary"]:hover::after{animation:sweep .9s var(--ease)}

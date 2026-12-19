@@ -188,3 +188,18 @@ def test_small_model_naming_slips_are_cleaned_up(monkeypatch):
     got = [d["name"] for d in prog["days"]]
     assert prog["ai"] and got[:2] == ["Balance", "Foundation"] and len(set(got)) == 3
     assert not any(i["cue"] for d in prog["days"] for i in d["items"])
+
+
+def test_fonts_load_when_the_app_is_not_at_the_site_root():  # Streamlit Cloud serves it under /~/+/
+    assert "url('/" not in (Path(__file__).parent.parent / "kinetic" / "ui" / "theme.py").read_text(encoding="utf-8")
+
+
+def test_hosted_demo_makes_no_local_privacy_claims_and_skips_the_coach_step(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.setenv("KINETIC_DEMO", "1")
+    at = AppTest.from_file(str(Path(__file__).parent.parent / "app.py"), default_timeout=30).run()
+    page = " ".join(str(getattr(e, "body", "") or getattr(e, "value", "")) for e in at.main)
+    assert not at.exception and "nothing is kept" in page and "stays here" not in page and "private" not in page
+    at.button(key="ob_next").click().run()
+    assert not at.exception and at.button(key="ob_manual")
