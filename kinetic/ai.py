@@ -340,7 +340,7 @@ def session_brief(profile: dict, day: dict, targets: list[dict], last_debrief: s
         "and a nod to any progress (weight or reps going up). No lists, no greetings longer than 3 words."
     )
     user = (
-        f"Athlete: {_profile_brief(profile)}\nToday: {day['name']} — {day.get('focus', '')}\n"
+        f"Athlete: {_profile_brief(profile)}\nToday: {day['name']}: {day.get('focus', '')}\n"
         f"Plan:\n" + "\n".join(lines) + (f"\nLast session note: {last_debrief}" if last_debrief else "")
     )
     return stream([{"role": "system", "content": PERSONA + "\n" + system}, {"role": "user", "content": user}], max_tokens=220)
@@ -385,7 +385,9 @@ def suggest_swap(profile: dict, ex: dict, reason: str, options: list[dict]) -> d
 def debrief(profile: dict, day_name: str, summary: list[str], prs: list[str], feel_avg: float | None) -> Iterator[str]:
     system = (
         "Write a post-workout debrief in 3 short sentences: celebrate one specific thing, "
-        "one insight from how it felt, one concrete tip for next session. Warm, specific, no emojis."
+        "one insight from how it felt, one concrete tip for next session. Warm, specific, no emojis. "
+        "You only have the log below; you did not watch. Never claim anything about form, balance, pain or joints. "
+        "The app sets weights, reps and rest, so never suggest changing them. Start with the first sentence, no heading."
     )
     user = (f"Athlete: {_profile_brief(profile)}\nSession: {day_name}\nDone:\n" + "\n".join(summary)
             + f"\nPersonal records: {', '.join(prs) or 'none'}\nAverage effort (1 easy-3 tough): {feel_avg or 'n/a'}")

@@ -13,6 +13,7 @@ miss days, and a rotation never punishes them for it.
 from __future__ import annotations
 
 import random
+import re
 from typing import Any
 
 from . import ai, db
@@ -142,6 +143,11 @@ def blueprint(profile: dict, seed: int) -> dict:
     return {"days": days, "seed": seed}
 
 
+def _cue(v: Any) -> str:
+    cue = str(v or "").strip()[:140]
+    return "" if re.match(r"(same as|see above|as above)", cue, re.I) else cue  # cues are shown on their own
+
+
 def _assemble(profile: dict, bp: dict, choice: dict | None) -> dict:
     names = FALLBACK_NAMES[profile["goal"]]
     out_days = []
@@ -161,10 +167,15 @@ def _assemble(profile: dict, bp: dict, choice: dict | None) -> dict:
             ex = X.get(ex_id)
             rx = _slot_rx(profile, slot, ex)
             items.append({"id": ex_id, "block": slot["block"], "slot": slot["slot"], "rx": rx,
-                          "cue": str(cues.get(ex_id) or "").strip()[:140]})
+                          "cue": _cue(cues.get(ex_id))})
         fallback_name, fallback_focus = names[di % len(names)]
+        # each day is designed in its own request, so a small model can number the days or name two alike
+        name = re.sub(r"^day\s*(\d+|one|two|three|four|five|[a-e]\b)\W*", "", str(ad.get("name") or ""), flags=re.I).strip()[:24]
+        seen = {d["name"] for d in out_days}
+        if not name or name in seen:
+            name = next((n for n in [fallback_name] + [n for n, _ in names] if n not in seen), fallback_name)
         out_days.append({
-            "name": str(ad.get("name") or fallback_name).strip()[:24],
+            "name": name,
             "focus": str(ad.get("focus") or fallback_focus).strip()[:60],
             "items": items,
         })

@@ -176,3 +176,15 @@ def test_hosted_demo_does_not_use_the_shared_database(monkeypatch):
 
 def test_only_listens_on_this_computer():
     assert 'address = "127.0.0.1"' in (Path(__file__).parent.parent / ".streamlit" / "config.toml").read_text(encoding="utf-8")
+
+
+def test_small_model_naming_slips_are_cleaned_up(monkeypatch):
+    names = ["Day 1: Balance", "Foundation", "Foundation"]
+    replies = [json.dumps({"program_name": "P", "intro": "I", "name": n, "focus": "F", **{
+        s["slot"]: {"id": s["candidates"][0]["id"], "cue": "Same as above, but slower"} for s in d["slots"]}})
+        for n, d in zip(names, planner.blueprint(BASE, 1)["days"])]
+    reply_with(monkeypatch, *replies)
+    prog = planner.generate(BASE, seed=1)
+    got = [d["name"] for d in prog["days"]]
+    assert prog["ai"] and got[:2] == ["Balance", "Foundation"] and len(set(got)) == 3
+    assert not any(i["cue"] for d in prog["days"] for i in d["items"])

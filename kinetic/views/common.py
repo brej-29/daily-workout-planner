@@ -168,7 +168,7 @@ def stream_say(chunks: Iterator[str], slot, meta: str) -> str:
                 painted = time.time()
     except (ai.CoachOffline, ai.CoachConfused):
         return ""
-    return text.strip()
+    return text.strip().strip('"“”')  # small models like to quote themselves
 
 
 def ai_problem(program: dict) -> None:
