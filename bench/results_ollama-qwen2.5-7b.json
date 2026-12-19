@@ -1,0 +1,22 @@
+{
+  "model": "qwen2.5:7b",
+  "intake_fields_right": "59/62",
+  "limitations_found": "9/9",
+  "limitations_invented": 2,
+  "intake_seconds": 5.2,
+  "programs_designed": "3/4",
+  "repeated_picks": 0,
+  "design_seconds": 58.4,
+  "valid_swaps": "3/3",
+  "explanations": "3/3",
+  "brief_seconds": 12.3,
+  "brief": "Warm-up — Get moving gently\nFocus on smooth movements\nGreat job staying consistent",
+  "intake_misses": [
+    "equipment: wanted ['gym'], got ['dumbbell', 'barbell', 'gym']",
+    "equipment: wanted ['barbell', 'bench'], got ['bench', 'barbell', 'gym']",
+    "limitations: wanted [], got ['knees', 'lower_back']"
+  ],
+  "errors": [
+    "design: CoachOffline: Error code: 500 - prediction aborted, token repeat limit reached"
+  ]
+}
