@@ -1,0 +1,20 @@
+{
+  "model": "llama3.2:3b",
+  "intake_fields_right": "59/62",
+  "limitations_found": "8/9",
+  "limitations_invented": 1,
+  "intake_seconds": 1.3,
+  "programs_designed": "4/4",
+  "repeated_picks": 2,
+  "design_seconds": 27.9,
+  "valid_swaps": "3/3",
+  "explanations": "3/3",
+  "brief_seconds": 0.8,
+  "brief": "Sam, today we'll focus on building a strong foundation with whole-body strength exercises. Remember to take care of your knees, keep a gentle pace, and listen to your body.",
+  "intake_misses": [
+    "limitations: wanted [], got ['lower_back']",
+    "equipment: wanted [], got ['extras']",
+    "limitations: wanted ['low_impact'], got []"
+  ],
+  "errors": []
+}

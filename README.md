@@ -1,180 +1,154 @@
 <div align="center">
-  <h1>🏋️ Daily Workout Planner</h1>
-  <p><i>Generate professional, web-styled daily workout plans with on-demand images, motivation speech, and PDF/HTML export — built with Streamlit & OpenAI</i></p>
-</div>
 
-<br>
+# KINETIC
 
-<div align="center">
-  <a href="https://github.com/brej-29/daily-workout-planner">
-    <img alt="Last Commit" src="https://img.shields.io/github/last-commit/brej-29/daily-workout-planner">
-  </a>
-  <img alt="Language" src="https://img.shields.io/badge/Language-Python-blue">
-  <img alt="Framework" src="https://img.shields.io/badge/Framework-Streamlit-ff4b4b">
-  <img alt="API" src="https://img.shields.io/badge/API-OpenAI-orange">
-  <img alt="Libraries" src="https://img.shields.io/badge/Libraries-Playwright%20%7C%20Requests%20%7C%20Pillow%20%7C%20Streamlit%20Components-brightgreen">
-  <img alt="License" src="https://img.shields.io/badge/License-MIT-black">
-</div>
+**Your first hundred workouts, coached.**
 
-<div align="center">
-  <br>
-  <b>Built with the tools and technologies:</b>
-  <br><br>
-  <code>Python</code> | <code>Streamlit</code> | <code>OpenAI</code> | <code>DALL·E-2</code> | <code>Playwright (Chromium)</code> | <code>Requests</code> | <code>Pillow</code>
+A local, private, AI-coached workout planner for beginners.
+It builds a plan around your body, equipment and time, remembers every set you log,
+and nudges the numbers up only when you've earned it.
+
+`Python` · `Streamlit 1.68` · `SQLite` · `Ollama / any OpenAI-compatible model` · `PyInstaller` · `pywebview`
+
 </div>
 
 ---
 
-## **Screenshot**
+## Why this exists
 
-<!-- Replace with your own screenshots or remove this section -->
-<img width="1919" height="928" alt="image" src="https://github.com/user-attachments/assets/ee6a2c14-c3f0-41ea-a490-09b6613cf554" />
+Beginner fitness apps tend to fail in the same ways (see [`docs/RESEARCH.md`](docs/RESEARCH.md)):
 
+| Problem people report | What Kinetic does |
+|---|---|
+| Generic, repetitive plans | A coach interviews you in plain words, then designs a rotation from a shortlist of safe moves that fit your equipment and limitations |
+| No real progression | Deterministic **double progression**: reps first, then weight; bodyweight ladders (incline push-up → push-up → feet-elevated); cardio grows ~10 % until it fills your session; automatic deload after two tough sessions with missed reps |
+| LLM plans that invent things or skip safety | The AI **chooses from** a pre-filtered, validated catalog; it cannot invent exercises, and weights and reps never come from it. Limitations (knees, lower back, shoulders, wrists, low-impact) screen out risky moves by name and muscle before the AI sees them. That is a cautious filter, not medical clearance |
+| Subscriptions and cloud data | Runs on your computer with a free local model (Ollama). Data lives in one SQLite file |
 
-<img width="1919" height="922" alt="image" src="https://github.com/user-attachments/assets/f4c9e170-6c8d-4827-ba16-5627c1569ddd" />
+## What's inside
 
+- **Onboarding**: describe yourself in a sentence or two, and the coach turns it into a profile you can fine-tune
+- **Today**: the next session in your rotation, with a coach brief, a time estimate and what went up since last time
+- **Live workout**: one move at a time, set-by-set logging, "why this number" for every target, a "how did that feel?" rating, built-in rest/hold/cardio timers with a chime, swap and explain buttons
+- **Celebration and debrief**: personal records, session stats, and a short coach debrief
+- **Plan**: the whole rotation, with swap, remove and redesign, plus Markdown export
+- **Progress**: streaks, a consistency heat map, a muscle heat map (front and back), exercise trend charts and a session log
+- **Library**: 889 movements across strength, cardio, mobility and power, filtered to what you can do, each with a "explain it like I'm new" option
+- **Coach chat**: aware of your profile, program and recent training
 
-<img width="1918" height="924" alt="image" src="https://github.com/user-attachments/assets/d85780b6-99b6-47b5-9e33-79111517f404" />
+### How the AI is used
 
+| Feature | AI role | If the model is offline |
+|---|---|---|
+| Intake | Free text → structured profile (validated) | Manual form |
+| Program design | Picks one exercise per slot from shortlists, names days, writes cues | Rules pick the top-ranked candidate, and the plan says so |
+| Session brief and debrief | Short, personal coaching text | Built-in copy |
+| Explain an exercise | Beginner-friendly how-to, grounded in the dataset's instructions (cached) | Dataset instructions |
+| Swap | Chooses the best alternative given your reason | You choose from the same list |
+| Chat | Context-aware Q&A, streamed | Prompt to reconnect |
 
-<img width="1918" height="918" alt="image" src="https://github.com/user-attachments/assets/b2458554-2e98-4bec-99a4-89140fdc9cae" />
+## Run it
 
+### 1. Get a local coach (free, private)
 
-<img width="1919" height="920" alt="image" src="https://github.com/user-attachments/assets/adca8750-f96f-4f5a-83da-f5f0408b7cc4" />
+1. Install [Ollama](https://ollama.com/download).
+2. Pull a model: `ollama pull llama3.2` (around 2 GB). It did as well as the larger `qwen2.5:7b` (4.7 GB) and was faster; see [Test results](#test-results).
 
+LM Studio, OpenAI or any OpenAI-compatible server also work. Pick one in onboarding or Settings.
 
+### 2. Start Kinetic
 
----
+```bash
+pip install -r requirements.txt
+streamlit run app.py                 # opens in your browser
+```
 
-## **Table of Contents**
-* [Overview](#overview)
-* [Features](#features)
-* [Getting Started](#getting-started)
-    * [Project Structure](#project-structure)
-    * [Prerequisites](#prerequisites)
-    * [Installation](#installation)
-    * [Configuration](#configuration)
-    * [Usage](#usage)
-* [License](#license)
-* [Contact](#contact)
+To run it in its own desktop window:
 
----
+```bash
+pip install -r requirements.txt -r requirements-desktop.txt
+python launcher.py
+```
 
-## **Overview**
+### 3. Build the `.exe`
 
-Daily Workout Planner is an interactive Streamlit application that builds a **single-day workout** tailored to your goal, environment (Gym/Home), level, duration, and optional calorie target. The app renders a clean, website-style HTML fragment, lists real exercise names, lets you **generate per-exercise images on demand** (cached locally), and produces a **personalized motivation speech** as MP3. You can also **export** the full plan with embedded thumbnails as **self-contained HTML** or **PDF** (via Playwright/Chromium).
+On Windows:
 
-<br>
+```powershell
+scripts\build_exe.ps1                # → dist\Kinetic\Kinetic.exe
+```
 
-### **Project Highlights**
+You can also run the **Tests and desktop build** GitHub Action (Actions → Tests and desktop build → Run workflow). It runs the tests, builds Windows and macOS packages and uploads them as artifacts. Pushing a `v*` tag attaches them to a release.
 
-- **Structured AI Plans:** Uses OpenAI Chat Completions with **JSON Schema** for robust, predictable workout data.
-- **Website-Style Rendering:** Local HTML fragment renderer for consistent, polished visuals.
-- **On-Demand Images:** Generate one image per exercise with **DALL·E-2**; files are cached under `assets/images/`.
-- **Motivation Speech:** Short, powerful speech generated (text via GPT-5-nano with fallback; TTS via `tts-1`) and saved to MP3.
-- **Export Ready:** One-click **HTML** (self-contained) and **PDF** (Chromium print-to-PDF) exports.
-- **Audio History:** “Last MP3” download plus a recent files panel.
-- **Zero Secret Leaks:** API key read from Streamlit **Secrets**.
+The app only accepts connections from your own computer, because it has no login. To open it on your phone over your own Wi-Fi, run `streamlit run app.py --server.address 0.0.0.0` and remember that anyone on that network can then open it too.
 
----
+Your data is stored in the OS user-data folder (`%LOCALAPPDATA%\Kinetic` on Windows, `~/Library/Application Support/Kinetic` on macOS, `~/.local/share/Kinetic` on Linux). Set `KINETIC_HOME` to override it.
 
-## **Features**
+## Project layout
 
-- Configure **Goal, Environment, Level, Duration**, and optional **Calorie Target**.
-- Generate a structured **Warm-up / Main / Cool-down** plan with realistic sets, reps, rest, intensity, and notes.
-- **Per-exercise images**: generate only when needed; cached images are reused automatically.
-- **Motivation speech**: generates text (not displayed), appends to a local **log**, and plays **MP3** inline.
-- **Export / Share**: Download **HTML** with embedded thumbnails or **PDF** using Playwright (Chromium).
-- Clean, modern UI with tabs (**Plan / Images / Export / Audio**) and subtle design polish.
+```
+app.py                  Streamlit entry point
+launcher.py             desktop window + frozen-exe entry
+kinetic/
+  exercises.py          catalog, classification, equipment & safety filters, ranking
+  planner.py            time-budgeted blueprint → AI selection → validation
+  progression.py        double progression, ladders, holds, cardio, deloads, PRs
+  ai.py                 OpenAI-compatible client, prompts, JSON hardening
+  db.py                 SQLite storage
+  ui/theme.py           design system: terrain background, motion, widget skin
+  ui/components.py      HTML building blocks (cards, rings, ticker, stats)
+  ui/bodymap.py         faceted front/back SVG muscle map
+  ui/timer.py           in-page rest/hold/cardio timer
+  views/                onboarding, today, workout, plan, progress, library, coach, settings
+data/                   exercise dataset + Kinetic originals
+static/                 bundled fonts (SIL OFL) and icon
+tests/                  pytest suite + a fake LLM server for offline testing
+bench/                  plan-quality simulation and real-model benchmark
+```
 
----
+## Test results
 
-## **Getting Started**
+Measured on 19 December 2026 on a laptop with an RTX 3050 (6 GB), one run per model. The sample is small, so read it as a sanity check, not a ranking.
 
-Follow these steps to set up and run the project locally.
+**Coach, with a real local model** (`python bench/coach_bench.py ollama llama3.2:3b`)
 
-### **Project Structure**
+| Check | `llama3.2:3b` | `qwen2.5:7b` |
+|---|---|---|
+| Facts read correctly from 12 written introductions | 59 of 62 | 59 of 62 |
+| Stated injuries and limits caught | 8 of 9 | 9 of 9 |
+| Limits added that nobody mentioned | 1 | 2 |
+| Programs designed without falling back to the rules | 4 of 4 | 4 of 4 |
+| Valid swaps / complete explanations | 3 of 3 / 3 of 3 | 3 of 3 / 3 of 3 |
+| Average time to read an introduction / design a program | 1.3 s / 28 s | 3.6 s / 51 s |
 
-    daily-workout-planner/
-    ├─ app.py
-    ├─ services/
-    │  └─ openai_ops.py            # OpenAI calls: plan JSON, images (DALL·E-2), motivation+TTS
-    ├─ utils/
-    │  ├─ exporters.py             # Export: HTML compose + Playwright PDF
-    │  ├─ parse.py                 # Filename sanitization helpers
-    │  └─ ui.py                    # Safe HTML fragment rendering
-    ├─ assets/
-    │  ├─ images/                  # Cached exercise images (PNG)
-    │  ├─ audio/                   # Generated MP3s
-    │  └─ text/                    # motivation_log.txt
-    ├─ .streamlit/
-    │  └─ secrets.toml             # contains your OPENAI_API_KEY (not committed)
-    ├─ requirements.txt
-    ├─ LICENSE                     # MIT License
-    └─ README.md
+A missed limit is why onboarding always shows what the coach understood and lets you correct it before a plan is made.
 
-### **Prerequisites**
-- Python **3.9+** recommended
-- **OpenAI API key** with access to:
-  - Text models (e.g., `gpt-4o-mini`, `gpt-5-nano`)
-  - Images (`dall-e-2`)
-  - TTS (`tts-1`)
-- For PDF export:
-  - `playwright` and a local Chromium: `python -m playwright install chromium`
+**Plans and progression, no model** (`python bench/plan_quality.py`)
 
-### **Installation**
-1) Create and activate a virtual environment (optional but recommended).
+| Check | Result |
+|---|---|
+| 300 random profiles, 1,065 training days: within 20% of the requested length | 95% of days |
+| Furthest from the requested length | 31% short (a 60-minute mobility plan) |
+| Days with no main work | 0 |
+| 60 simulated beginners, 100 sessions each: typical prescribed load | 75% of their true one-rep max |
+| Highest load ever prescribed | 111% of true one-rep max |
+| Average session length after 100 sessions | 129% of the requested time (longest 163%) |
 
-        python -m venv .venv
-        # Windows:
-        .venv\Scripts\activate
-        # macOS/Linux:
-        source .venv/bin/activate
+The last two are known limits: targets follow what you log, so one very optimistic log can push a target too high, and sessions grow as you do more. Lower the weight or remove a move when that happens.
 
-2) Install dependencies.
+## Development
 
-        pip install -r requirements.txt
-        # For PDF export (Chromium print-to-PDF):
-        python -m playwright install chromium
+```bash
+pip install pytest
+pytest -q                                   # logic tests
+python tests/fake_llm.py 11434 &            # fake Ollama for UI testing without a model
+streamlit run app.py
+```
 
-### **Configuration**
-1) Create `.streamlit/secrets.toml` (the folder/file may not exist by default).
+## Credits and licences
 
-        OPENAI_API_KEY = "sk-...your-key..."
+- Code: MIT (see `LICENSE`).
+- Exercise data: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), Unlicense (public domain); see `data/LICENSE-free-exercise-db.md`. Its photos are **not** shipped because their licence is unclear. Kinetic draws its own muscle maps instead. Entries with ids starting `k_` are Kinetic originals.
+- Fonts: Unbounded, Bricolage Grotesque, Instrument Serif and JetBrains Mono, all under the SIL Open Font License (licences in `static/fonts/`).
 
-2) Confirm `app.py` reads from `st.secrets["OPENAI_API_KEY"]` (already wired).
-
-3) (Optional) Corporate networks/AV: ensure Playwright can launch Chromium.
-
-### **Usage**
-1) Run the Streamlit app.
-
-        streamlit run app.py
-
-2) In the **sidebar**, set your plan parameters (Goal, Environment, Level, Duration, optional Calorie Target). Enter **Your Name** and choose **TTS Voice**.
-
-3) Click **“⚡ Generate Workout Plan”**.
-
-4) **Plan Tab:** Review the formatted workout with block cards (Warm-up / Main / Cool-down).
-
-5) **Images Tab:**  
-   - See a **Cached Gallery** at the top (if any images exist).  
-   - For each exercise, click **Generate image** to create a DALL·E-2 image; it’s saved under `assets/images/` and instantly reused next time.
-
-6) **Export Tab:**  
-   - **Download HTML:** self-contained page with embedded thumbnails.  
-   - **Download PDF:** Chromium print-to-PDF via Playwright.
-
-7) **Audio Tab:**  
-   - Click **“🎧 Generate Motivation”** to create a personalized speech (text appended to `assets/text/motivation_log.txt`) and play the MP3.  
-   - **Download last MP3** and browse recent audio files.
-
----
-
-## **License**
-This project is licensed under the MIT License. See the `LICENSE` file for details.
-
----
-
-## **Contact**
-For questions or feedback, connect with me on [LinkedIn](https://www.linkedin.com/in/brejesh-balakrishnan-7855051b9/)
+> Kinetic is a coaching tool, not medical advice. If you have a health condition, check with a doctor before starting.
