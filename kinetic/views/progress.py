@@ -47,7 +47,7 @@ def _heat(sessions: list[dict], weeks: int = 36) -> str:
         n = counts.get(d.isoformat(), 0)
         lvl = "" if n == 0 else "l1" if n == 1 and d != today else "l3" if n > 1 else "l2"
         cls = f"{lvl}{' today' if d == today else ''}"
-        cells.append(f"<div class='{cls}' title='{d:%a %d %b}: {n} session{'s' if n != 1 else ''}' style='animation-delay:{i * 0.004:.3f}s'></div>")
+        cells.append(f"<div class='{cls}' title='{d:%a %d %b}: {n} session{'s' if n != 1 else ''}' style='animation-delay:{i * 0.001:.3f}s'></div>")
     months = "".join(
         f"<span style='position:absolute;left:{w * 18}px'>{(start + timedelta(weeks=w)):%b}</span>"
         for w in range(weeks) if (start + timedelta(weeks=w)).day <= 7

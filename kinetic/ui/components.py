@@ -33,7 +33,7 @@ def letters(text: str, base_delay: float = 0.0, step: float = 0.035, accent_from
     for wi, word in enumerate(text.split(" ")):
         cls = " accent" if accent_from is not None and wi >= accent_from else ""
         chars = "".join(
-            f"<span class='ch' style='animation-delay:{base_delay + (i + k) * step:.3f}s'>{escape(c)}</span>"
+            f"<span class='ch' style='animation-delay:{(base_delay + (i + k) * step) * .25:.3f}s'>{escape(c)}</span>"
             for k, c in enumerate(word)
         )
         i += len(word) + 1
@@ -42,8 +42,9 @@ def letters(text: str, base_delay: float = 0.0, step: float = 0.035, accent_from
 
 
 def words(text: str, base_delay: float = 0.15, step: float = 0.03) -> str:
+    step = min(step, .3 / max(1, len(text.split())))  # long texts must not take longer to appear
     return "".join(
-        f"<span class='w' style='animation-delay:{base_delay + i * step:.3f}s'>{escape(w)} </span>"
+        f"<span class='w' style='animation-delay:{i * step:.3f}s'>{escape(w)} </span>"
         for i, w in enumerate(text.split())
     )
 
@@ -129,7 +130,7 @@ def exercise_row(i: int, ex: dict, headline: str, t: dict, cue: str = "", delay:
     tags.append(tag(X.equipment_label(ex)))
     cue_html = f"<div class='cue'>“{escape(cue)}”</div>" if cue else ""
     return (
-        f"<div class='k-card k-ex' style='--c:{color};animation-delay:{delay:.2f}s'><div class='bar'></div>"
+        f"<div class='k-card k-ex' style='--c:{color};animation-delay:{delay * .3:.2f}s'><div class='bar'></div>"
         f"<div class='num'>{i:02d}</div>"
         f"<div><div data-h='4'>{escape(ex['name'])}</div><div class='tags'>{''.join(tags)}</div>{cue_html}</div>"
         f"<div class='rx'><b>{escape(headline)}</b>{delta(t.get('status', ''), t.get('delta', ''))}</div>"
