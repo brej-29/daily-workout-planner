@@ -117,9 +117,9 @@ Measured on 19 December 2026 on a laptop with an RTX 3050 (6 GB), one run per mo
 | Facts read correctly from 12 written introductions | 59 of 62 | 59 of 62 |
 | Stated injuries and limits caught | 8 of 9 | 9 of 9 |
 | Limits added that nobody mentioned | 1 | 2 |
-| Programs designed without falling back to the rules | 4 of 4 | 3 of 4 |
+| Programs designed without falling back to the rules | 4 of 4 | 4 of 4 |
 | Valid swaps / complete explanations | 3 of 3 / 3 of 3 | 3 of 3 / 3 of 3 |
-| Average time to read an introduction / design a program | 1.3 s / 22 s | 5.2 s / 58 s |
+| Average time to read an introduction / design a program | 1.3 s / 28 s | 3.6 s / 51 s |
 
 A missed limit is why onboarding always shows what the coach understood and lets you correct it before a plan is made.
 
