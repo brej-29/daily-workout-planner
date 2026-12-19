@@ -8,7 +8,7 @@ import streamlit as st
 from .. import ai, db, planner
 from .. import exercises as X
 from ..ui import components as C
-from . import dialogs
+from . import common, dialogs
 
 
 @st.dialog("Redesign program")
@@ -32,6 +32,7 @@ def render(profile: dict, program: dict) -> None:
            f"<div data-h='1' class='k-title' style='font-size:clamp(2.4rem,5vw,4.4rem)'>{C.letters(program['name'], .05, .03, accent_from=1)}</div></div>")
     if program.get("intro"):
         C.html(C.coach_say(program["intro"], meta="· program intro"))
+    common.ai_problem(program)
     a, b, _ = st.columns([1.3, 1.3, 3])
     with a:
         if st.button("↻ Redesign program", key="plan_redesign", width="stretch"):
@@ -50,15 +51,19 @@ def render(profile: dict, program: dict) -> None:
                    f"<span class='k-note'>~{planner.day_minutes(targets)} min{' · up next' if di == nxt else ''}</span></div>")
             for ii, (it, t) in enumerate(zip(day["items"], targets)):
                 ex = X.get(it["id"])
-                row, act = st.columns([10, 1.4], vertical_alignment="center")
+                if ii == 0 or day["items"][ii - 1]["block"] != it["block"]:
+                    C.html(f"<div class='k-kicker' style='margin:1rem 0 .2rem'>{common.BLOCK_LABEL[it['block']]}</div>")
+                row, act = st.columns([8, 1.4], vertical_alignment="center")
                 with row:
                     C.html(C.exercise_row(ii + 1, ex, t["headline"], t["target"], it.get("cue", ""), delay=.03 * ii))
-                with act:
-                    if st.button("⇄", key=f"pswap_{di}_{ii}", help="Swap", width="stretch"):
+                with act, st.container(key=f"pact_{di}_{ii}"):
+                    if st.button("⇄ Swap", key=f"pswap_{di}_{ii}", width="stretch"):
                         dialogs.swap_dialog(None, (di, ii))
-                    if st.button("✕", key=f"pdel_{di}_{ii}", help="Remove", width="stretch", type="tertiary"):
+                    if st.button("Remove", key=f"pdel_{di}_{ii}", width="stretch", type="tertiary",
+                                 disabled=len(day["items"]) == 1):
                         day["items"].pop(ii)
                         db.update_program(program)
+                        st.toast(f"Removed {ex['name']}. You can add it back from the Library.")
                         st.rerun()
 
 

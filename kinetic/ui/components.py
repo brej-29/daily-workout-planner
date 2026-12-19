@@ -88,11 +88,11 @@ def ring(value: float, total: float, label: str, size: int = 190) -> str:
     )
 
 
-def coach_say(text: str, who: str = "Kinetic Coach", meta: str = "", thinking: bool = False) -> str:
+def coach_say(text: str, who: str = "Kinetic Coach", meta: str = "", thinking: bool = False, animate: bool = True) -> str:
     return (
         f"<div class='k-card k-coach rise'><div class='k-orb{' think' if thinking else ''}'></div><div>"
         f"<div class='who'>{escape(who)}<span>{escape(meta)}</span></div>"
-        f"<div class='say'>{words(text)}</div></div></div>"
+        f"<div class='say'>{words(text) if animate else escape(text)}</div></div></div>"
     )
 
 
@@ -106,9 +106,9 @@ def stat(label: str, value: float | str, unit: str = "", color: str = "#FF5B23",
         dec = 0 if float(value).is_integer() else 1
         val = f"<span class='k-count'>{value:.{dec}f}</span>"
     else:
-        val = escape(str(value))
+        val = f"<span style='font-size:1.5rem;letter-spacing:-.03em'>{escape(str(value))}</span>"
     sp = ""
-    if spark and max(spark) > 0:
+    if spark and sum(v > 0 for v in spark) > 1:  # one week is not a trend
         n = len(spark)
         top = max(spark)
         pts = " ".join(f"{i * 100 / max(1, n - 1):.1f},{30 - 26 * v / top:.1f}" for i, v in enumerate(spark))

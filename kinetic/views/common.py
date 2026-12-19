@@ -1,15 +1,19 @@
 """Shared view pieces: top bar, profile editor, coach connection, summaries."""
 from __future__ import annotations
 
+import time
 from html import escape
+from typing import Iterator
 
 import streamlit as st
 
 from .. import ai, db
+from ..config import hosted_demo
 from .. import exercises as X
 from .. import progression as P
 from ..ui import components as C
 
+BLOCK_LABEL = {"warmup": "Warm-up", "main": "The work", "cardio": "Engine", "cooldown": "Cool-down"}
 NAV = ["Today", "Plan", "Progress", "Library", "Coach", "Settings"]
 
 
@@ -18,6 +22,9 @@ def topbar() -> str:
     if st.session_state.get("nav_to"):
         st.session_state.view = st.session_state.pop("nav_to")
     online, detail = ai.status()
+    if hosted_demo():
+        C.html("<div class='k-note' style='text-align:center'>Online demo: nothing you enter is kept after you close this tab. "
+               "Run Kinetic on your own computer to keep your history and use the AI coach.</div>")
     with st.container(key="topbar"):
         c1, c2, c3 = st.columns([2.1, 5.2, 2.1], vertical_alignment="center")
         with c1:
@@ -73,6 +80,10 @@ RECOMMENDED = ["llama3.2:3b", "qwen2.5:7b", "gemma3:4b", "llama3.1:8b"]
 
 def coach_connect(key: str = "cc") -> bool:
     """Provider + model picker. Returns True when a working model is saved."""
+    if hosted_demo():
+        C.html("<div class='k-note'>The AI coach needs a model on your own computer, so it is off in this online demo. "
+               "Plans, logging and progression all work with the built-in rules.</div>")
+        return False
     s = ai.settings()
     prov = st.segmented_control("Where does your coach run?", list(ai.PROVIDERS),
                                 format_func=lambda p: ai.PROVIDERS[p]["label"].split(" ·")[0],
@@ -83,10 +94,11 @@ def coach_connect(key: str = "cc") -> bool:
     with c1:
         base = st.text_input("Server address", value=base, key=f"{key}_url_{prov}")
     with c2:
-        key_val = st.text_input("API key", value=s.get("api_key", "") if prov == s["provider"] else "",
+        key_val = st.text_input("API key", value=s.get("keys", {}).get(prov, ""),
                                 type="password", key=f"{key}_key_{prov}",
                                 placeholder="needed for OpenAI" if meta["needs_key"] else "not needed locally")
-    trial = {"provider": prov, "base_url": base.strip(), "api_key": key_val.strip(), "model": s.get("model", "")}
+    trial = {"provider": prov, "base_url": base.strip(), "api_key": key_val.strip(), "model": s.get("model", ""),
+             "keys": {**s.get("keys", {}), prov: key_val.strip()}}  # looking at another provider must not lose a key
     models: list[str] = []
     err = ""
     try:
@@ -100,7 +112,7 @@ def coach_connect(key: str = "cc") -> bool:
         if trial != s:
             db.save_ai_settings(trial)
             ai.invalidate_status()
-        C.html(f"<div class='k-note'>● Connected to {escape(meta['label'])} — using <b style='color:#D4FF3F'>{escape(model)}</b></div>")
+        C.html(f"<div class='k-note'>● Connected to {escape(meta['label'])} using <b style='color:#D4FF3F'>{escape(model)}</b></div>")
         return True
     if prov == "ollama":
         C.html(
@@ -141,8 +153,26 @@ def recent_lines(units: str, n_sessions: int = 4) -> list[str]:
     return out
 
 
-def try_ai(fn, *args, fallback=None, **kw):
+def stream_say(chunks: Iterator[str], slot, meta: str) -> str:
+    """Show the coach's words as they arrive; returns "" if the model failed.
+
+    Streaming matters for more than looks: Streamlit only notices a button press between updates, so one
+    long blocking call would freeze "Start session" until the model had finished.
+    """
+    text, painted = "", 0.0
     try:
-        return fn(*args, **kw)
-    except Exception:
-        return fallback
+        for c in chunks:
+            text += c
+            if time.time() - painted > 0.08:
+                C.html(C.coach_say(text, meta=meta, thinking=True, animate=False), slot)
+                painted = time.time()
+    except (ai.CoachOffline, ai.CoachConfused):
+        return ""
+    return text.strip()
+
+
+def ai_problem(program: dict) -> None:
+    """Say so when the coach was asked to design the program but the built-in rules had to."""
+    if program.get("ai_error"):
+        C.html("<div class='k-note' style='color:#FFC23D;margin:.6rem 0'>The coach couldn't design this one, so Kinetic's built-in rules did. "
+               f"It is a complete plan. Reason: {escape(program['ai_error'])}</div>")

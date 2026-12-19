@@ -29,17 +29,15 @@ def reply(messages: list[dict]) -> str:
         goal = "strength" if "strong" in low else "fitness" if ("lose" in low or "fat" in low) else "mobility" if "stiff" in low else "health"
         return json.dumps({"name": name, "goal": goal, "days": days, "minutes": mins, "equipment": eq, "limitations": lim,
                            "experience": "new", "summary": f"You want to {goal} with {days} short sessions a week, and we'll respect your body while we do it."})
-    if "Design a beginner program" in system:
+    if "Design one day" in system:
         data = json.loads(user)
         names = [("Foundation", "Big basics, done well"), ("Engine", "Build the motor"), ("Balance", "Strong and supple"),
                  ("Ignite", "Short and sharp"), ("Anchor", "Steady strength")]
-        days = []
-        for d in data["days"]:
-            picks = {slot: opts[min(1, len(opts) - 1)]["id"] for slot, opts in d["slots"].items() if opts}
-            cues = {v: "Move slowly, breathe out as you push." for v in picks.values()}
-            n, f = names[(d["day"] - 1) % 5]
-            days.append({"day": d["day"], "name": n, "focus": f, "picks": picks, "cues": cues})
-        return json.dumps({"program_name": "First Ascent", "intro": "We start simple and repeat what works. Log honestly and the numbers will climb on their own.", "days": days})
+        n, f = names[(data["day"] - 1) % 5]
+        return json.dumps({
+            "program_name": "First Ascent", "name": n, "focus": f,
+            "intro": "We start simple and repeat what works. Log honestly and the numbers will climb on their own.",
+            **{slot: {"id": opts[min(1, len(opts) - 1)], "cue": "Move slowly, breathe out as you push."} for slot, opts in data["options"].items()}})
     if "Explain this exercise" in system:
         d = json.loads(user)
         return json.dumps({"why": f"{d['name']} builds strength you will feel in everyday life.",

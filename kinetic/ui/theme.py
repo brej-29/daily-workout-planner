@@ -72,7 +72,7 @@ CSS = r"""
 
 :root{
   --ink:#09090B; --ink2:#111114; --ink3:#18181C; --line:rgba(243,238,230,.08); --line2:rgba(243,238,230,.14);
-  --bone:#F3EEE6; --mute:#8C877F; --dim:#5D5A55;
+  --bone:#F3EEE6; --mute:#8C877F; --dim:#918C84;
   --ember:#FF5B23; --ember2:#FF8A4C; --volt:#D4FF3F; --rose:#FF3E7A; --violet:#8F7BFF; --amber:#FFC23D;
   --display:'Unbounded',system-ui,sans-serif; --body:'Bricolage',system-ui,sans-serif;
   --serif:'Instrument Serif',Georgia,serif; --mono:'JetBrains Mono',ui-monospace,monospace;
@@ -149,7 +149,7 @@ p,li,label,span,div{font-family:inherit}
 .k-sec .n{font:600 .75rem var(--mono);color:var(--ember);letter-spacing:.12em}
 .k-sec .t{font:600 1.05rem var(--display);letter-spacing:.02em;text-transform:uppercase;color:var(--bone)}
 .k-sec .l{flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent);transform-origin:left;animation:grow 1.2s var(--ease) both .2s}
-.k-sec .m{font:500 .72rem var(--mono);color:var(--mute);letter-spacing:.1em}
+.k-sec .m{text-align:right;overflow-wrap:anywhere;font:500 .72rem var(--mono);color:var(--mute);letter-spacing:.1em}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .k-tag{display:inline-flex;align-items:center;gap:.35rem;font:500 .66rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;
   padding:.38rem .55rem;border:1px solid var(--line2);border-radius:99px;color:#BDB6AB;background:rgba(255,255,255,.02);white-space:nowrap}
@@ -161,15 +161,19 @@ p,li,label,span,div{font-family:inherit}
 .k-delta.hold,.k-delta.new{background:rgba(243,238,230,.05);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line2)}
 .k-delta.down{background:rgba(143,123,255,.12);color:#B4A8FF;box-shadow:inset 0 0 0 1px rgba(143,123,255,.3)}
 
+/* the hero echo and the ticker are wider than the page on purpose; never let them scroll it sideways */
+[data-testid="stMainBlockContainer"]{overflow-x:clip}
 /* ---------- topbar ---------- */
-.st-key-topbar{position:sticky;top:.8rem;z-index:50;padding:.55rem .6rem .55rem 1.1rem!important;border-radius:20px;
+[data-testid="stLayoutWrapper"]:has(> .st-key-topbar){position:sticky;top:.8rem;z-index:50}  /* the wrapper, or it has no room to stick */
+.st-key-topbar{padding:.55rem .6rem .55rem 1.1rem!important;border-radius:20px;
   background:rgba(17,17,20,.62);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
   border:1px solid var(--line);box-shadow:0 20px 60px -30px rgba(0,0,0,.8);animation:rise .9s var(--ease) both;margin-bottom:.6rem}
 .k-logo{display:flex;align-items:center;gap:.7rem;height:100%}
 .k-logo svg{width:34px;height:34px;filter:drop-shadow(0 0 12px rgba(255,91,35,.5))}
 .k-logo b{font:800 1.02rem var(--display);letter-spacing:.24em;color:var(--bone)}
 .k-logo small{display:block;font:500 .58rem var(--mono);letter-spacing:.2em;color:var(--mute);margin-top:.18rem}
-.st-key-topbar [data-testid='stMarkdown']{margin-bottom:0!important}
+.st-key-topbar [data-testid='stMarkdown'],.st-key-topbar [data-testid='stMarkdownContainer']{margin-bottom:0!important}
+.k-card.k-coach,.k-card.k-win{margin-bottom:1rem}
 .k-status{display:flex;justify-content:flex-end;align-items:center;gap:.55rem;font:500 .66rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);height:100%}
 .k-status .led{width:8px;height:8px;border-radius:50%;background:#555}
 .k-status.on .led{background:var(--volt);box-shadow:0 0 12px var(--volt);animation:breathe 2.4s infinite}
@@ -225,7 +229,8 @@ button[data-testid="stBaseButton-tertiary"]:hover{color:var(--ember)!important}
   border-color:var(--ember)!important;box-shadow:0 0 0 4px rgba(255,91,35,.14)!important}
 input,textarea{color:var(--bone)!important;font-family:var(--body)!important;background:transparent!important}
 [data-testid="stNumberInputField"]{font:600 1.25rem var(--mono)!important;text-align:center}
-[data-testid="stNumberInputStepDown"],[data-testid="stNumberInputStepUp"]{background:transparent!important;color:var(--mute)!important;border:0!important}
+[data-testid="stNumberInputField"]::placeholder{color:var(--mute)!important;opacity:.7;font-weight:400}
+[data-testid="stNumberInputStepDown"],[data-testid="stNumberInputStepUp"]{background:transparent!important;color:var(--bone)!important;border:0!important;border-left:1px solid var(--line2)!important;width:2.75rem!important}
 [data-testid="stNumberInputStepDown"]:hover,[data-testid="stNumberInputStepUp"]:hover{color:var(--ember)!important}
 textarea{font-size:1.05rem!important;line-height:1.55!important}
 [data-testid="stSlider"] [role="slider"]{background:var(--ember)!important;box-shadow:0 0 0 6px rgba(255,91,35,.18),0 0 18px rgba(255,91,35,.7)!important;border:0!important}
@@ -288,6 +293,8 @@ div[role="dialog"] h2{font:700 1.2rem var(--display)!important}
 .k-orb::after{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a2522,#0c0c0e 70%)}
 .k-orb.think::before{animation:orb 1.4s linear infinite}
 .k-coach .who{font:600 .66rem var(--mono);letter-spacing:.2em;color:var(--ember);text-transform:uppercase;margin-bottom:.45rem;display:flex;gap:.6rem;align-items:center}
+.st-key-set_reset button{color:#FF8FB0!important;border-color:rgba(255,62,122,.45)!important}
+.k-coach .who{flex-wrap:wrap;row-gap:.3rem}
 .k-coach .who span{color:var(--dim)}
 .k-coach .say{font:400 1.42rem/1.32 var(--serif);font-style:italic;color:#EAE3D8}
 .k-coach .say .w{display:inline-block;animation:letter .7s var(--ease) both;white-space:pre}
@@ -342,11 +349,16 @@ div[role="dialog"] h2{font:700 1.2rem var(--display)!important}
 .k-focus .why b{font:600 .62rem var(--mono);letter-spacing:.16em;color:var(--volt);text-transform:uppercase;white-space:nowrap;margin-top:.2rem}
 .k-focus .map svg{width:200px}
 .k-setlab{font:700 .72rem var(--mono);letter-spacing:.16em;color:var(--mute);display:flex;align-items:center;height:2.9rem;gap:.6rem}
+.st-key-logsets [data-testid="stMarkdownContainer"]:has(.k-setlab){margin-bottom:0!important}
+[class*="st-key-stats_"]{margin-bottom:1rem}
+.st-key-explain{margin-top:1rem}
 .k-setlab i{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;background:rgba(255,255,255,.05);color:var(--bone)}
 .k-setlab.ok i{background:var(--volt);color:var(--ink);box-shadow:0 0 16px rgba(212,255,63,.5)}
 
 /* heat calendar */
-.k-heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,14px);gap:4px;padding:1.4rem}
+.k-heatwrap{display:flex;justify-content:flex-end;overflow:hidden;margin:.9rem 1.4rem 1.2rem;padding-right:2px}  /* narrow screens lose the oldest weeks */
+.k-heatwrap>div{flex:none}
+.k-heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,14px);grid-auto-columns:14px;gap:4px;padding:.4rem 0 2px}
 .k-heat div{width:14px;height:14px;border-radius:4px;background:rgba(255,255,255,.04);animation:fade .6s both}
 .k-heat div.l1{background:rgba(255,91,35,.35)}.k-heat div.l2{background:rgba(255,91,35,.65)}.k-heat div.l3{background:#FF5B23;box-shadow:0 0 10px rgba(255,91,35,.6)}
 .k-heat div.today{outline:1px solid var(--volt);outline-offset:1px}
@@ -396,9 +408,35 @@ div[role="dialog"] h2{font:700 1.2rem var(--display)!important}
   .k-ex{grid-template-columns:40px 1fr;}
   .k-ex .rx{text-align:left;grid-column:2}
   .k-ex .map{display:none}
-  .k-focus{grid-template-columns:1fr}
+  .k-ex .num{font-size:1.35rem;letter-spacing:-.02em;align-self:start}
+  .k-focus{grid-template-columns:1fr;padding:1.4rem}
+  .k-focus .map svg{width:150px}
+  .k-status{justify-content:flex-start}
+  /* phone: just the navigation, always in reach */
+  [data-testid="stLayoutWrapper"]:has(> .st-key-topbar){top:.4rem}
+  .st-key-topbar .st-key-view,.st-key-topbar [data-testid="stButtonGroup"]{width:100%!important}
+  .st-key-topbar{padding:.3rem!important;background:rgba(17,17,20,.92)}
+  .st-key-topbar [data-testid="stColumn"]:not(:nth-child(2)){display:none}
+  .st-key-topbar [role="radiogroup"]{width:100%;flex-wrap:nowrap!important;gap:0!important;padding:0!important;border:0!important}
+  .st-key-topbar button[data-variant="segmented_control"]{flex:1 1 auto;min-width:0;min-height:44px!important;padding:.4rem .1rem!important}
+  .st-key-topbar button[data-variant="segmented_control"] p{font-size:.68rem!important;letter-spacing:0!important}
+  [data-testid="stButtonGroup"] [role="radiogroup"]{flex-wrap:wrap}
+  [class*="st-key-stats_"] [data-testid="stColumn"]{min-width:calc(50% - .5rem)!important;flex:1 1 calc(50% - .5rem)!important}
+  [class*="st-key-stats_"] [data-testid="stHorizontalBlock"]{row-gap:1.7rem}
+  [class*="st-key-stats_"] .k-stat{min-height:110px;padding:1rem}
+  [class*="st-key-stats_"] .k-stat .val{font-size:1.9rem}
+  .st-key-logsets [data-testid="stHorizontalBlock"]{flex-wrap:nowrap;gap:.5rem}
+  .st-key-logsets [data-testid="stColumn"]{min-width:0!important}
+  .st-key-logsets [data-testid="stColumn"]:first-child:has(.k-setlab){flex:0 0 2rem!important}
+  .st-key-logsets .k-setlab{font-size:0}.st-key-logsets .k-setlab i{font-size:.72rem}
+  .st-key-logsets [data-testid="stNumberInputField"]{padding:0 .2rem!important}
+  .st-key-logsets [data-testid="stNumberInputStepDown"],.st-key-logsets [data-testid="stNumberInputStepUp"]{width:2.4rem!important}
+  [class*="st-key-pact_"]{flex-direction:row!important;margin:-.5rem 0 .6rem}
+  [class*="st-key-pact_"]>*{flex:1 1 0}
+  [role="dialog"] [data-testid="stRadioOption"]{min-height:44px!important;align-items:center!important}
 }
-@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+/* jump to the end state: with "animation:none" the ring and sparklines would never be drawn */
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
 """
 
 JS = r"""

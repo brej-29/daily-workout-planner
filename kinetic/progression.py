@@ -8,8 +8,9 @@ invent them.
   set reaches the top of the range without it feeling "tough", add the
   smallest sensible load and drop back to the bottom of the range.
 * Bodyweight moves add reps, then graduate to a harder variation.
-* Holds and stretches add 5 seconds at a time up to 60 s.
-* Cardio grows by about 10 % when it felt easy (the classic 10 % rule).
+* Holds add 5 seconds at a time up to 60 s, stretches up to 45 s.
+* Cardio grows by about 10 % when it felt easy, up to 5 minutes more than planned,
+  so sessions keep to the length the athlete asked for.
 * Two "tough" sessions in a row with missed reps trigger a 10 % deload.
 
 Feel scale logged after each exercise: 1 = easy, 2 = just right, 3 = tough.
@@ -42,7 +43,7 @@ BASE_RX: dict[str, dict[str, Any]] = {
     "reps": {"mode": "reps", "sets": 3, "lo": 6, "hi": 15, "rest": 60},
     "hold": {"mode": "hold", "sets": 3, "sec": 20, "max": 60, "rest": 45},
     "cardio": {"mode": "cardio", "sets": 1, "minutes": 10, "max": 40, "rest": 0},
-    "stretch": {"mode": "stretch", "sets": 2, "sec": 30, "max": 60, "rest": 0},
+    "stretch": {"mode": "stretch", "sets": 2, "sec": 30, "max": 45, "rest": 0},
     "flow": {"mode": "flow", "sets": 1, "sec": 45, "rest": 0},
 }
 
@@ -55,7 +56,7 @@ def base_rx(ex: dict, goal: str, cardio_minutes: int = 10) -> dict:
         rx.update(lo=10, hi=15, rest=60)
     if rx["mode"] == "cardio":
         rx["minutes"] = cardio_minutes
-        rx["max"] = max(cardio_minutes * 2, 20)
+        rx["max"] = cardio_minutes + 5  # a 30-minute plan has to stay a 30-minute plan
     return rx
 
 
@@ -74,8 +75,8 @@ def increment(ex: dict, units: str) -> float:
     return 2.0 if kg else 5.0
 
 
-def _round_to(x: float, step: float) -> float:
-    return max(step, round(x / step) * step)
+def _round_down(x: float, step: float) -> float:
+    return max(step, math.floor(x / step) * step)
 
 
 def fmt_w(w: float | None, units: str) -> str:
@@ -98,7 +99,13 @@ def _tough_streak(hist: list[dict]) -> int:
     return n
 
 
-def compute_target(ex: dict, rx: dict, hist: list[dict], units: str = "kg") -> dict:
+def _next_level(ex: dict, profile: dict | None) -> dict | None:
+    """The next rung of the ladder, unless the athlete's gear or limitations rule it out."""
+    nxt = X.get(LEVEL_UP.get(ex["id"], ""))
+    return nxt if nxt and X.fits(nxt, profile or {}) else None
+
+
+def compute_target(ex: dict, rx: dict, hist: list[dict], units: str = "kg", profile: dict | None = None) -> dict:
     """Return today's target for one exercise given its recent history (newest first)."""
     t: dict[str, Any] = dict(rx)
     t.update(status="new", delta="", reason="", levelup=None, weight=None)
@@ -106,6 +113,7 @@ def compute_target(ex: dict, rx: dict, hist: list[dict], units: str = "kg") -> d
     last = hist[0] if hist else None
     done = _done_sets(last) if last else []
     feel = last.get("feel") if last else None
+    complete = len(done) >= rx.get("sets", 1)  # half a session earns a repeat, not a harder target
 
     if mode == "weighted":
         t["reps"] = rx["lo"]
@@ -119,18 +127,19 @@ def compute_target(ex: dict, rx: dict, hist: list[dict], units: str = "kg") -> d
         w = max(weights)
         reps = [int(s.get("r") or 0) for s in done if s.get("w") == w] or [0]
         inc = increment(ex, units)
-        hit_top = len(done) >= rx["sets"] and min(reps) >= rx["hi"]
+        hit_top = len(reps) >= rx["sets"] and min(reps) >= rx["hi"]  # every set, at the same weight
         missed = min(reps) < rx["lo"]
         if hit_top and feel != TOUGH:
             t.update(weight=w + inc, reps=rx["lo"], status="up", delta=f"+{inc:g} {units}",
                      reason=f"Every set reached {rx['hi']} reps last time. Go up to {w + inc:g} {units} and restart at {rx['lo']}.")
-        elif missed and _tough_streak(hist) >= 2:
-            nw = _round_to(w * 0.9, inc / 2)
+        elif missed and _tough_streak(hist) >= 2 and (nw := _round_down(w * 0.9, inc / 2)) < w:
             t.update(weight=nw, reps=rx["lo"], status="down", delta=f"−{w - nw:g} {units}",
                      reason="Two tough sessions in a row. Take 10 % off this week, rebuild, then push past it.")
         elif missed or feel == TOUGH:
             t.update(weight=w, reps=rx["lo"], status="hold",
                      reason=f"Stay at {w:g} {units}. Aim for clean reps at the bottom of the range before adding load.")
+        elif not complete:
+            t.update(weight=w, reps=min(reps), status="hold", reason=f"Stay at {w:g} {units} and finish every set this time.")
         else:
             target = min(rx["hi"], min(reps) + 1)
             t.update(weight=w, reps=target, status="steady", delta="+1 rep",
@@ -144,17 +153,19 @@ def compute_target(ex: dict, rx: dict, hist: list[dict], units: str = "kg") -> d
             t["reason"] = "First time: do as many good reps as you can up to the target, with smooth control."
             return t
         low = min(reps)
-        if len(done) >= rx["sets"] and low >= rx["hi"] and feel != TOUGH:
-            nxt = LEVEL_UP.get(ex["id"])
-            if nxt and X.get(nxt):
-                t.update(reps=rx["lo"], status="levelup", levelup=nxt, delta="Level up",
-                         reason=f"You own this one. Next step: {X.get(nxt)['name']}.")
+        if complete and low >= rx["hi"] and feel != TOUGH:
+            nxt = _next_level(ex, profile)
+            if nxt:
+                t.update(reps=rx["hi"], status="levelup", levelup=nxt["id"], delta="Level up",
+                         reason=f"You own this one. Next step: {nxt['name']}.")
             else:
                 t.update(sets=min(rx["sets"] + 1, 4), reps=rx["hi"], status="up", delta="+1 set",
                          reason="Top of the range on every set. Add a set.")
             return t
         if feel == TOUGH:
             t.update(reps=max(rx["lo"], low), status="hold", reason="Same target. Smooth reps beat extra reps.")
+        elif not complete:
+            t.update(reps=low, status="hold", reason="Same target. Finish every set this time.")
         else:
             add = 2 if feel == EASY else 1
             target = min(rx["hi"], low + add)
@@ -171,11 +182,13 @@ def compute_target(ex: dict, rx: dict, hist: list[dict], units: str = "kg") -> d
         cap = rx.get("max", 60)
         if feel == TOUGH:
             t.update(sec=max(rx["sec"], low), status="hold", reason="Same time. Focus on breathing.")
+        elif not complete:
+            t.update(sec=low, status="hold", reason="Same time. Finish every set this time.")
         elif low >= cap:
-            nxt = LEVEL_UP.get(ex["id"]) if mode == "hold" else None
-            if nxt and X.get(nxt):
-                t.update(sec=rx["sec"], status="levelup", levelup=nxt, delta="Level up",
-                         reason=f"You've maxed the hold. Graduate to {X.get(nxt)['name']}.")
+            nxt = _next_level(ex, profile) if mode == "hold" else None
+            if nxt:
+                t.update(sec=cap, status="levelup", levelup=nxt["id"], delta="Level up",
+                         reason=f"You've maxed the hold. Graduate to {nxt['name']}.")
             else:
                 t.update(sec=cap, status="steady", reason="Holding at the top. Make it feel calmer.")
         else:
@@ -198,7 +211,9 @@ def compute_target(ex: dict, rx: dict, hist: list[dict], units: str = "kg") -> d
             nm = m
         t.update(minutes=nm, status="up" if nm > m else "hold",
                  delta=f"+{nm - m} min" if nm > m else "",
-                 reason="Growing your engine about 10 % at a time." if nm > m else "Same duration. Let it feel easier first.")
+                 reason="Growing your engine about 10 % at a time." if nm > m
+                 else "Same duration. Let it feel easier first." if m < cap
+                 else "This fills your session time. To progress, go a little faster instead of longer.")
         return t
 
     t["reason"] = "Move gently and let your body warm up."

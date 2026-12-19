@@ -1,4 +1,6 @@
 [server]
+# This computer only: there is no login. For a phone on your Wi-Fi, start with --server.address 0.0.0.0
+address = "127.0.0.1"
 enableStaticServing = true
 maxUploadSize = 10
 
@@ -8,7 +10,7 @@ gatherUsageStats = false
 [client]
 toolbarMode = "minimal"
 showSidebarNavigation = false
-showErrorDetails = "stacktrace"
+showErrorDetails = "type"
 
 [theme]
 base = "dark"

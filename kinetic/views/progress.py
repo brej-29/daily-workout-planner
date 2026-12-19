@@ -32,7 +32,7 @@ def _weeks_streak(sessions: list[dict], target: int) -> int:
     return streak
 
 
-def _heat(sessions: list[dict], weeks: int = 22) -> str:
+def _heat(sessions: list[dict], weeks: int = 36) -> str:
     counts = defaultdict(int)
     for s in sessions:
         counts[s["finished_at"][:10]] += 1
@@ -49,12 +49,13 @@ def _heat(sessions: list[dict], weeks: int = 22) -> str:
         cls = f"{lvl}{' today' if d == today else ''}"
         cells.append(f"<div class='{cls}' title='{d:%a %d %b}: {n} session{'s' if n != 1 else ''}' style='animation-delay:{i * 0.004:.3f}s'></div>")
     months = "".join(
-        f"<span style='position:absolute;left:{1.4 + (w * 18) / 16:.2f}rem'>{(start + timedelta(weeks=w)):%b}</span>"
+        f"<span style='position:absolute;left:{w * 18}px'>{(start + timedelta(weeks=w)):%b}</span>"
         for w in range(weeks) if (start + timedelta(weeks=w)).day <= 7
     )
-    return (f"<div class='k-card rise' style='height:100%'><div class='k-kicker' style='padding:1.3rem 1.4rem 0'>Consistency · last {weeks} weeks</div>"
-            f"<div style='position:relative;height:1rem;margin-top:.8rem;font:500 .6rem var(--mono);color:#5D5A55;letter-spacing:.1em'>{months}</div>"
-            f"<div class='k-heat' style='padding-top:.4rem'>{''.join(cells)}</div></div>")
+    return (f"<div class='k-card rise'><div class='k-kicker' style='padding:1.3rem 1.4rem 0'>Consistency</div>"
+            "<div class='k-heatwrap'><div>"
+            f"<div style='position:relative;height:1rem;font:500 .6rem var(--mono);color:#918C84;letter-spacing:.1em'>{months}</div>"
+            f"<div class='k-heat'>{''.join(cells)}</div></div></div></div>")
 
 
 def render(profile: dict, program: dict) -> None:
@@ -84,7 +85,8 @@ def render(profile: dict, program: dict) -> None:
     total_vol = sum(P.entry_volume(e) for e in entries)
     total_min = sum(P.entry_minutes(e) for e in entries)
 
-    cols = st.columns(4)
+    with st.container(key="stats_progress"):
+        cols = st.columns(4)
     streak = _weeks_streak(sessions, profile["days"])
     if streak:
         streak_tile = ("Week streak", streak, "wks", "#D4FF3F", [wk[w]["n"] for w in weeks])
@@ -107,6 +109,34 @@ def render(profile: dict, program: dict) -> None:
     a, b = st.columns([1.55, 1], gap="medium")
     with a:
         C.html(_heat(sessions))
+        # per-exercise trend
+        C.section("01", "Exercise trends", "pick a move")
+        trained = sorted({e["exercise_id"] for e in entries if e["target"]["mode"] in ("weighted", "reps", "hold", "cardio")},
+                         key=lambda i: X.get(i)["name"] if X.get(i) else i)
+        if trained:
+            pick = st.selectbox("Exercise", trained, format_func=lambda i: X.get(i)["name"], label_visibility="collapsed",
+                                key="trend_ex")
+            rows = []
+            for h in reversed(db.history(pick, 60)):
+                best = P.best_of(h)
+                mode = h["target"]["mode"]
+                y = best["w"] if mode == "weighted" else best["r"] if mode == "reps" else best["s"] / (60 if mode == "cardio" else 1)
+                rows.append({"date": h["finished_at"][:10], "value": y, "reps": best["r"], "feel": P.FEEL_LABEL.get(h.get("feel"), "")})
+            mode = X.get(pick)["mode"]
+            ylab = {"weighted": f"Top weight ({units})", "reps": "Best reps", "hold": "Longest hold (s)", "cardio": "Minutes"}.get(mode, "Value")
+            df = pd.DataFrame(rows)
+            if len(df):
+                base = alt.Chart(df).encode(x=alt.X("date:T", title=None, axis=alt.Axis(format="%d %b", labelColor="#8C877F", grid=False, domain=False, tickColor="#333")))
+                area = base.mark_area(line={"color": "#FF5B23", "strokeWidth": 2.5}, interpolate="monotone",
+                                      color=alt.Gradient(gradient="linear", stops=[alt.GradientStop(color="rgba(255,91,35,0.35)", offset=0),
+                                                                                   alt.GradientStop(color="rgba(255,91,35,0)", offset=1)],
+                                                         x1=1, x2=1, y1=0, y2=1)).encode(
+                    y=alt.Y("value:Q", title=ylab, axis=alt.Axis(labelColor="#8C877F", titleColor="#8C877F", gridColor="rgba(255,255,255,0.05)", domain=False, tickCount=5)))
+                pts = base.mark_circle(size=90, color="#D4FF3F", stroke="#09090B", strokeWidth=2).encode(
+                    y="value:Q", tooltip=["date:T", alt.Tooltip("value:Q", title=ylab), "reps:Q", "feel:N"])
+                chart = (area + pts).properties(height=280).configure_view(strokeWidth=0).configure(background="transparent",
+                                                                                                        font="JetBrains Mono")
+                st.altair_chart(chart, width="stretch")
     with b:
         heat = defaultdict(float)
         for e in db.all_done_entries(since_days=14):
@@ -124,40 +154,15 @@ def render(profile: dict, program: dict) -> None:
                f"<div style='padding:.6rem 1rem 0'>{body_svg(heat=dict(heat), labels=True)}</div>"
                f"<div class='k-note' style='text-align:center'>Most trained: <span style='color:#F3EEE6'>{legend}</span></div></div>")
 
-    # per-exercise trend
-    C.section("01", "Exercise trends", "pick a move")
-    trained = sorted({e["exercise_id"] for e in entries if e["target"]["mode"] in ("weighted", "reps", "hold", "cardio")},
-                     key=lambda i: X.get(i)["name"] if X.get(i) else i)
-    if trained:
-        pick = st.selectbox("Exercise", trained, format_func=lambda i: X.get(i)["name"], label_visibility="collapsed",
-                            key="trend_ex")
-        rows = []
-        for h in reversed(db.history(pick, 60)):
-            best = P.best_of(h)
-            mode = h["target"]["mode"]
-            y = best["w"] if mode == "weighted" else best["r"] if mode == "reps" else best["s"] / (60 if mode == "cardio" else 1)
-            rows.append({"date": h["finished_at"][:10], "value": y, "reps": best["r"], "feel": P.FEEL_LABEL.get(h.get("feel"), "")})
-        mode = X.get(pick)["mode"]
-        ylab = {"weighted": f"Top weight ({units})", "reps": "Best reps", "hold": "Longest hold (s)", "cardio": "Minutes"}.get(mode, "Value")
-        df = pd.DataFrame(rows)
-        if len(df):
-            base = alt.Chart(df).encode(x=alt.X("date:T", title=None, axis=alt.Axis(format="%d %b", labelColor="#8C877F", grid=False, domain=False, tickColor="#333")))
-            area = base.mark_area(line={"color": "#FF5B23", "strokeWidth": 2.5}, interpolate="monotone",
-                                  color=alt.Gradient(gradient="linear", stops=[alt.GradientStop(color="rgba(255,91,35,0.35)", offset=0),
-                                                                               alt.GradientStop(color="rgba(255,91,35,0)", offset=1)],
-                                                     x1=1, x2=1, y1=0, y2=1)).encode(
-                y=alt.Y("value:Q", title=ylab, axis=alt.Axis(labelColor="#8C877F", titleColor="#8C877F", gridColor="rgba(255,255,255,0.05)", domain=False, tickCount=5)))
-            pts = base.mark_circle(size=90, color="#D4FF3F", stroke="#09090B", strokeWidth=2).encode(
-                y="value:Q", tooltip=["date:T", alt.Tooltip("value:Q", title=ylab), "reps:Q", "feel:N"])
-            chart = (area + pts).properties(height=280).configure_view(strokeWidth=0).configure(background="transparent",
-                                                                                                    font="JetBrains Mono")
-            st.altair_chart(chart, width="stretch")
-
     # session log
     C.section("02", "Session log", f"{len(sessions)} total")
     for s in sessions[:8]:
-        es = [e for e in db.session_entries(s["id"]) if e["done"] and not e["skipped"] and e["block"] in ("main", "cardio")]
+        es = [e for e in db.session_entries(s["id"]) if e["done"] and not e["skipped"]]
+        rest = sum(e["block"] not in ("main", "cardio") for e in es)
+        es = [e for e in es if e["block"] in ("main", "cardio")]
         lines = "".join(f"<div style='padding:.28rem 0;color:#CFC9BF;font-size:.92rem'>{escape(common.entry_line(e, units))}</div>" for e in es)
+        if rest:
+            lines += f"<div class='k-note'>+ {rest} warm-up and cool-down move{'s' if rest != 1 else ''}</div>"
         deb = f"<div style='font:italic 1.1rem/1.35 var(--serif);color:#B9B2A7;margin-top:.7rem'>“{escape(s['debrief'])}”</div>" if s.get("debrief") else ""
         C.html(f"<div class='k-card rise' style='padding:1.1rem 1.4rem;margin-bottom:.7rem'>"
                f"<div style='display:flex;justify-content:space-between;align-items:baseline'><b style='font:600 1.05rem var(--display)'>{escape(s['day_name'])}</b>"

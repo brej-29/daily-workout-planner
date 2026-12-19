@@ -61,13 +61,33 @@ LIMITATIONS: dict[str, str] = {
     "wrists": "Sore wrists",
     "low_impact": "Keep it low-impact (no jumping)",
 }
+# Matched against plain_name(): no hyphens or underscores, so "Bent-Over" and "Bent Over" are the same thing.
+# ponytail: a name-based screen over a public dataset, deliberately over-cautious. It is not a medical
+# screen; hand-tag the catalog if it ever needs to be one.
 _LIMIT_RX = {
-    "knees": re.compile(r"jump|lunge|pistol|sissy|hop|bound|skip|burpee|running|jogging|rope jumping|split squat|step mill|depth|box squat|tuck", re.I),
-    "lower_back": re.compile(r"deadlift|good morning|bent over|barbell squat|hyperextension|sit-up|superman|t-bar|front squat|clean|snatch|swing|long bar row", re.I),
-    "shoulders": re.compile(r"overhead|shoulder press|military|push press|snatch|upright row|dip|behind the neck|handstand|arnold|pullover|throw|bradford", re.I),
-    "wrists": re.compile(r"push-up|pushup|handstand|burpee|front squat|clean|wrist curl|plank|mountain climber|inchworm", re.I),
-    "low_impact": re.compile(r"jump|hop|bound|skip|burpee|running|jogging|rope jumping|sprint|depth|plyo|skater|tuck", re.I),
+    "knees": re.compile(
+        r"jump|lunge|pistol|sissy|hop\b|bound|skip|burpee|running|jogging|split|step ?up|step mill|stair|depth|tuck|"
+        r"leg extension|turkish|box squat|kneeling hip|world's greatest|(full|hack|barbell|front|jefferson|narrow stance|smith machine|lying machine) squat|"
+        r"squats? with plate|front squats", re.I),
+    "lower_back": re.compile(
+        r"deadlift|good morning|bent over|hyperextension|back extension|sit ?up|jackknife|superman|t bar|clean|snatch|swing|jerk|"
+        r"barbell row|kettlebell row|cambered|bench mid rows|rowing|slam|throw|jump|turkish|"
+        r"(barbell|smith) .*squat|(barbell|full|hack|front|jefferson|narrow stance) squat|front squats|squats? with plate|"
+        r"(russian|full|barbell) twist|side bend|leg raise|leg pull in", re.I),
+    "shoulders": re.compile(
+        r"overhead|over head|above head|shoulder press|military|push press|snatch|clean|jerk|upright|\bdips?\b|"
+        r"behind (the )?(neck|head|back)|neck press|guillotine|handstand|arnold|pullover|throw|slam|bradford|turkish|windmill|halo|"
+        r"cuban|anti gravity|press up|(front|lateral|side|shoulder|deltoid|dumbbell|cable|single|arm|incline) .*raises?\b|raises? .*(delt|head)|"
+        r"laterals|straight raises|pull ?ups?|chin ?up|chin/|muscle up|kettlebell .*press|row to neck", re.I),
+    "wrists": re.compile(
+        r"push ?ups?|handstand|burpee|front squat|clean|snatch|wrist|finger curl|plank|mountain climber|inchworm|\bdips?\b|"
+        r"crawl|bird dog|turkish|chest push|from stance|push press|reverse .*curl|zottman|cat stretch|world's greatest", re.I),
+    "low_impact": re.compile(
+        r"jump|\bhop|bound|skip|burpee|running|jogging|sprint|depth|plyo|skater|knee tuck|jacks?\b", re.I),
 }
+# The dataset files overhead pressing under "shoulders" + "push", whatever the name says.
+_REAR_DELT_OK = re.compile(r"rear|reverse|pull apart|back flyes|y t w", re.I)
+
 
 # ---------------------------------------------------------------- curation
 # Well-known, beginner-appropriate staples get a ranking boost so plans look
@@ -174,7 +194,7 @@ def _needs(ex: dict) -> set[str]:
         needs.add("bar")
     if _PARALLEL.search(name):
         needs.add("gym")
-    if _BENCH.search(name) and needs & {"dumbbell", "barbell"} or re.search(r"bench dip|step-up", name, re.I):
+    if _BENCH.search(name) and needs & {"dumbbell", "barbell"} or re.search(r"bench (?!press)|decline|step-up", name, re.I):
         needs.add("bench")
     if ex["kind"] == "mobility":
         needs.discard("other")  # stretches tagged "other" use a wall, towel or the floor
@@ -188,8 +208,8 @@ def _mode(ex: dict) -> str:
         return "flow" if ex["role"] == "warmup" else "stretch"
     if ex.get("force") == "static" or re.search(r"plank|bridge$|side bridge|wall sit|hold", ex["name"], re.I) and "Butt" not in ex["name"] and "Hip" not in ex["name"]:
         return "hold"
-    if ex["needs"] & {"dumbbell", "kettlebell", "barbell", "gym", "extras"}:
-        return "weighted"
+    if ex["needs"] & {"dumbbell", "kettlebell", "barbell", "gym"} or "weighted" in ex["name"].lower():
+        return "weighted"  # a stability ball or med ball has no load to progress, so those count reps
     return "reps"
 
 
@@ -241,12 +261,24 @@ def is_available(ex: dict, gear: set[str]) -> bool:
     return ex["needs"] <= gear
 
 
+def plain_name(ex: dict) -> str:
+    return re.sub(r"[-_\s]+", " ", ex["name"])
+
+
 def is_safe(ex: dict, limitations: Iterable[str]) -> bool:
-    name = ex["name"].replace("_", " ")
+    name = plain_name(ex)
     lims = set(limitations or [])
-    if ("knees" in lims or "low_impact" in lims) and ex["kind"] == "power":
+    if lims and ex["kind"] == "power":
+        return False
+    if "shoulders" in lims and ex["kind"] == "strength" and ex["primaryMuscles"][:1] == ["shoulders"] \
+            and not _REAR_DELT_OK.search(name):
         return False
     return not any(_LIMIT_RX[l].search(name) for l in lims if l in _LIMIT_RX)
+
+
+def fits(ex: dict, profile: dict) -> bool:
+    """The athlete owns the gear for it and no limitation rules it out."""
+    return is_available(ex, user_gear(profile.get("equipment"))) and is_safe(ex, profile.get("limitations") or [])
 
 
 def level_ok(ex: dict, experience: str) -> bool:

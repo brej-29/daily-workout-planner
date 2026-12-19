@@ -1,4 +1,4 @@
-"""Library: browse all 887 exercises with filters."""
+"""Library: browse the whole catalog with filters."""
 from __future__ import annotations
 
 from html import escape
@@ -30,11 +30,10 @@ def render(profile: dict, program: dict) -> None:
     with d:
         mus = st.selectbox("Muscle", [None, *X.all_muscles()], format_func=lambda m: "Any muscle" if m is None else m.title(),
                            key="lib_mus")
-    mine = st.toggle("Only what I can do with my equipment", value=True, key="lib_mine")
+    mine = st.toggle("Only what fits my equipment and limitations", value=True, key="lib_mine")
     results = X.search(q, kind, eq, mus)
     if mine:
-        ok = {e["id"] for e in X.eligible(profile)} | {e["id"] for e in X.catalog().values()
-                                                          if e["kind"] == "mobility" and X.is_available(e, X.user_gear(profile.get("equipment")))}
+        ok = {e["id"] for e in X.eligible(profile)}
         results = [e for e in results if e["id"] in ok]
     pages = max(1, (len(results) + PER_PAGE - 1) // PER_PAGE)
     C.html(f"<div class='k-note' style='margin:.4rem 0 1rem'>{len(results)} result{'s' if len(results) != 1 else ''}</div>")

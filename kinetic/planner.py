@@ -59,12 +59,34 @@ def _budget(profile: dict, day_index: int) -> dict[str, Any]:
         cardio = max(cardio, minutes // 2)  # alternate days lean cardio
     if goal == "strength" and minutes >= 45:
         cardio = 5
-    mobility_main = 4 if goal == "mobility" else 0
+    mobility_main = max(4, minutes // 8) if goal == "mobility" else 0
     remaining = minutes - warm * 1.0 - cool * 1.2 - cardio - mobility_main * 1.5
     strength = max(2, min(6, int(remaining // 5.5)))
     if goal == "mobility":
         strength = min(strength, 3)
     return {"warm": warm, "cool": cool, "cardio": cardio, "strength": strength, "mobility": mobility_main}
+
+
+def _slot_rx(profile: dict, slot: dict, ex: dict) -> dict:
+    return P.base_rx(ex, profile["goal"], slot.get("minutes", 5 if slot.get("primer") else 10))
+
+
+def _trim(profile: dict, slots: list[dict]) -> None:
+    """Drop the least important slots until the day fits the time the athlete said they have."""
+    def minutes() -> float:
+        return sum(P.est_minutes(P.compute_target(s["candidates"][0], _slot_rx(profile, s, s["candidates"][0]), [])) for s in slots)
+
+    def last(prefix: str, keep: int) -> dict | None:
+        found = [s for s in slots if s["slot"].startswith(prefix)]
+        return found[-1] if len(found) > keep else None
+
+    while minutes() > profile["minutes"] * 1.1:
+        # two lifts a day is the floor: with one, a short week never reaches push and pull
+        drop = (last("strength", 2) or last("mobility", 2) or last("cooldown", 1) or last("warmup", 1)
+                or (last("strength", 1) if profile["goal"] == "mobility" else None))
+        if not drop:
+            break
+        slots.remove(drop)
 
 
 def blueprint(profile: dict, seed: int) -> dict:
@@ -114,6 +136,7 @@ def blueprint(profile: dict, seed: int) -> dict:
             add(f"cooldown_{i + 1}", "cooldown",
                 X.candidates(profile, kind="mobility", role="cooldown", muscles=worked, exclude=taken, k=6, rng=rng))
 
+        _trim(profile, slots)
         used_main |= {s["candidates"][0]["id"] for s in slots if s["block"] == "main"}
         days.append({"theme": THEMES[profile["goal"]][di % 5], "slots": slots})
     return {"days": days, "seed": seed}
@@ -122,7 +145,7 @@ def blueprint(profile: dict, seed: int) -> dict:
 def _assemble(profile: dict, bp: dict, choice: dict | None) -> dict:
     names = FALLBACK_NAMES[profile["goal"]]
     out_days = []
-    ai_days = {int(d.get("day", i + 1)): d for i, d in enumerate((choice or {}).get("days", []) or []) if isinstance(d, dict)}
+    ai_days = {d["day"]: d for d in (choice or {}).get("days", [])}
     for di, day in enumerate(bp["days"]):
         ad = ai_days.get(di + 1, {})
         picks = ad.get("picks") or {}
@@ -136,7 +159,7 @@ def _assemble(profile: dict, bp: dict, choice: dict | None) -> dict:
             ex_id = pick if pick in valid else valid[0]
             taken.add(ex_id)
             ex = X.get(ex_id)
-            rx = P.base_rx(ex, profile["goal"], slot.get("minutes", 5 if slot.get("primer") else 10))
+            rx = _slot_rx(profile, slot, ex)
             items.append({"id": ex_id, "block": slot["block"], "slot": slot["slot"], "rx": rx,
                           "cue": str(cues.get(ex_id) or "").strip()[:140]})
         fallback_name, fallback_focus = names[di % len(names)]
@@ -158,24 +181,33 @@ def _assemble(profile: dict, bp: dict, choice: dict | None) -> dict:
 def generate(profile: dict, seed: int | None = None, use_ai: bool = True) -> dict:
     seed = seed if seed is not None else random.randint(1, 10**6)
     bp = blueprint(profile, seed)
-    choice = None
+    choice, problem = None, ""
     if use_ai:
         try:
             choice = ai.design_program(profile, bp)
-        except Exception:  # model offline or returned junk -> rules-based program
-            choice = None
-    return _assemble(profile, bp, choice)
+        except Exception as e:  # model offline or returned junk -> rules-based program, and say so
+            problem = str(e)[:200] or type(e).__name__
+    return {**_assemble(profile, bp, choice), "ai_error": problem}
 
 
-def swap_options(profile: dict, program_item: dict | dict, exclude: set[str]) -> list[dict]:
-    ex = X.get(program_item["id"])
+def swap_options(profile: dict, ex: dict, exclude: set[str]) -> list[dict]:
+    """Alternatives for one exercise. Its next level comes first, so a "level up" suggestion can be acted on."""
+    options = _similar(profile, ex, exclude)
+    nxt = X.get(P.LEVEL_UP.get(ex["id"], ""))
+    if nxt and nxt["id"] not in exclude and X.fits(nxt, profile):
+        options = [nxt] + [o for o in options if o["id"] != nxt["id"]]
+    return options
+
+
+def _similar(profile: dict, ex: dict, exclude: set[str]) -> list[dict]:
+    rng = random.Random(ex["id"])  # the same list on every rerun, or the radio would change under the user's click
     if ex["kind"] == "strength":
-        return X.candidates(profile, kind="strength", pattern=ex["pattern"], exclude=exclude | {ex["id"]}, k=6,
-                            rng=random.Random())
+        return X.candidates(profile, kind="strength", pattern=ex["pattern"], exclude=exclude | {ex["id"]}, k=6, muscles=ex["muscles"],
+                            rng=rng)
     if ex["kind"] == "mobility":
-        return X.candidates(profile, kind="mobility", role=ex["role"], exclude=exclude | {ex["id"]}, k=6,
-                            rng=random.Random())
-    return X.candidates(profile, kind=ex["kind"], exclude=exclude | {ex["id"]}, k=6, rng=random.Random())
+        return X.candidates(profile, kind="mobility", role=ex["role"], exclude=exclude | {ex["id"]}, k=6, muscles=ex["muscles"],
+                            rng=rng)
+    return X.candidates(profile, kind=ex["kind"], exclude=exclude | {ex["id"]}, k=6, muscles=ex["muscles"], rng=rng)
 
 
 # ------------------------------------------------------------------ rotation
@@ -187,13 +219,14 @@ def next_day_index(program: dict) -> int:
 
 
 def day_targets(program: dict, day_index: int, units: str) -> list[dict]:
+    profile = db.get_profile() or {}
     day = program["days"][day_index]
     out = []
     for it in day["items"]:
         ex = X.get(it["id"])
         if not ex:
             continue
-        t = P.compute_target(ex, it["rx"], db.history(it["id"]), units)
+        t = P.compute_target(ex, it["rx"], db.history(it["id"]), units, profile)
         out.append({"id": it["id"], "block": it["block"], "cue": it.get("cue", ""), "target": t,
                     "headline": P.headline(t, units), "rx": it["rx"]})
     return out

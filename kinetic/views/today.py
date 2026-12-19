@@ -12,8 +12,6 @@ from .. import progression as P
 from ..ui import components as C
 from . import common, workout
 
-BLOCKS = [("warmup", "Warm-up"), ("main", "The work"), ("cardio", "Engine"), ("cooldown", "Cool-down")]
-
 
 def week_count() -> int:
     start = datetime.now() - timedelta(days=datetime.now().weekday())
@@ -55,16 +53,21 @@ def render(profile: dict, program: dict) -> None:
     C.html(
         f"<div class='k-hero'><div class='echo'><span>{escape(echo)}</span><span>{escape(echo)}</span></div><div>"
         f"<div class='k-kicker rise'><span class='dot'></span>{now:%A %d %b} · Session {total + 1:02d} · Week {week_no} · Day {chr(65 + di)}</div>"
-        f"<div data-h='1' class='k-title'>{C.letters(greet + ',', 0.05, 0.03)}<br>{C.letters('Day ' + day['name'], 0.35, 0.04, accent_from=1)}</div>"
+        f"<div data-h='1' class='k-title'>{C.letters(greet + ',', 0.05, 0.03)}<br>{C.letters(day['name'], 0.35, 0.04, accent_from=0)}</div>"
         f"<p class='k-sub'>{escape(day['focus'])}</p><div class='k-meta'>{''.join(meta)}</div></div>"
         f"{C.ring(min(done_week, profile['days']), profile['days'], 'this week')}</div>"
     )
 
+    prev = db.last_finished()
+    rested = not prev or prev["finished_at"][:10] != now.date().isoformat()
+    if not rested:
+        C.html(f"<div class='k-card' style='padding:1rem 1.4rem;margin-bottom:1rem;color:#D8D1C6'><b style='color:#D4FF3F'>✓ Done for today.</b> "
+               f"{escape(prev['day_name'])} is saved. Rest up: this is your next session, ready whenever you are.</div>")
     brief_slot = st.empty()
 
     a, b, c, _ = st.columns([1.7, 1.25, 1.25, 1.6], vertical_alignment="center")
     with a:
-        start = st.button("Start session  →", type="primary", key="start", width="stretch")
+        start = st.button("Start session  →" if rested else "Train again today", type="primary" if rested else "secondary", key="start", width="stretch")
     with b:
         names = [f"{chr(65 + i)} · {d['name']}" for i, d in enumerate(program["days"])]
         pick = st.selectbox("Switch day", range(len(names)), index=di, format_func=lambda i: names[i],
@@ -85,12 +88,12 @@ def render(profile: dict, program: dict) -> None:
 
     # ---------------------------------------------------------------- session list
     n = 0
-    for bi, (block, label) in enumerate(BLOCKS):
+    for bi, (block, label) in enumerate(common.BLOCK_LABEL.items()):
         rows = [t for t in targets if t["block"] == block]
         if not rows:
             continue
         bmin = int(round(sum(P.est_minutes(t["target"]) for t in rows)))
-        C.section(f"0{bi + 1}", label, f"{len(rows)} moves · ~{bmin} min")
+        C.section(f"0{bi + 1}", label, f"{len(rows)} move{'s' if len(rows) != 1 else ''} · ~{bmin} min")
         out = []
         for t in rows:
             n += 1
@@ -109,15 +112,18 @@ def render(profile: dict, program: dict) -> None:
     C.html(C.marquee(ticker))
 
     # ---------------------------------------------------------------- coach brief (streams in last)
-    key = f"brief:{program['id']}:{di}:{last['id'] if last else 0}"
+    key = f"brief:{program['id']}:{di}:{last['id'] if last else 0}:" + ",".join(t["id"] for t in targets)
     brief = db.cache_get(key)
     online, _ = ai.status()
-    if not brief and online:
+    if not brief and online and st.session_state.get("brief_failed") != key:
         C.html(C.coach_say("Reading your last sessions…", meta="· briefing", thinking=True), brief_slot)
-        brief = common.try_ai(ai.session_brief, profile, day, targets, last.get("debrief") if last else None)
+        brief = common.stream_say(ai.session_brief(profile, day, targets, last.get("debrief") if last else None), brief_slot, "· briefing")
         if brief:
             db.cache_set(key, brief)
+        else:
+            st.session_state.brief_failed = key  # don't make every click on this page wait for it again
+    from_coach = bool(brief)
     if not brief:
         ups_txt = f" {ups[0]} is moving up today." if ups else ""
         brief = (f"{day['focus']}. Move with control, breathe out on the effort, and stop each set with a rep or two in the tank.{ups_txt}")
-    C.html(C.coach_say(brief, meta="· today's brief" if online else "· built-in coach"), brief_slot)
+    C.html(C.coach_say(brief, meta="· today's brief" if from_coach else "· built-in coach"), brief_slot)

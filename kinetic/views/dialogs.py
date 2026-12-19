@@ -31,9 +31,11 @@ def exercise_detail(ex: dict, *, allow_add: bool = False) -> None:
                 C.html(C.loader("Coach is writing it up"), slot)
                 try:
                     data = ai.explain(ex)
-                except Exception:  # noqa: BLE001
+                except (ai.CoachOffline, ai.CoachConfused):
                     data = None
                 slot.empty()
+                if not data:
+                    st.caption("The coach couldn't answer, so here are the standard instructions.")
         if data:
             steps = "".join(f"<li>{escape(str(s))}</li>" for s in data.get("steps", []))
             mistakes = "".join(f"<li>{escape(str(s))}</li>" for s in data.get("mistakes", []))
@@ -48,19 +50,25 @@ def exercise_detail(ex: dict, *, allow_add: bool = False) -> None:
                 f"<div class='k-card' style='padding:.9rem'><div class='k-kicker'>Harder</div><div style='color:#CFC9BF;margin-top:.4rem;font-size:.92rem'>{escape(str(data.get('harder', '')))}</div></div></div>"
             )
         else:
-            steps = "".join(f"<li style='margin-bottom:.5rem'>{escape(s)}</li>" for s in ex.get("instructions", []))
+            steps = "".join(f"<li style='margin-bottom:.5rem'>{escape(s)}</li>" for s in ex.get("instructions") or
+                            ["The exercise library has no written steps for this one. Look up a short video before you try it."])
             C.html(f"<div class='k-kicker' style='margin-bottom:.6rem'>Instructions</div>"
                    f"<ol style='color:#D8D1C6;line-height:1.55;padding-left:1.2rem'>{steps}</ol>")
     if allow_add:
         program = db.active_program()
         if program:
             st.divider()
+            if not X.fits(ex, db.get_profile()):
+                st.warning("This one doesn't match the equipment or limitations in your profile.")
             c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
             with c1:
                 di = st.selectbox("Add to my program", range(len(program["days"])),
                                   format_func=lambda i: f"Day {chr(65 + i)} · {program['days'][i]['name']}", key=f"add_day_{ex['id']}")
             with c2:
                 if st.button("Add", key=f"add_btn_{ex['id']}", width="stretch"):
+                    if ex["id"] in {it["id"] for it in program["days"][di]["items"]}:
+                        st.toast(f"{ex['name']} is already in Day {chr(65 + di)}")
+                        return
                     profile = db.get_profile()
                     block = "cardio" if ex["kind"] == "cardio" else ("warmup" if ex.get("role") == "warmup" else
                                                                      "cooldown" if ex.get("role") == "cooldown" else "main")
@@ -92,7 +100,11 @@ def swap_dialog(entry: dict | None, program_item: tuple[int, int] | None = None)
         current = X.get(program["days"][di]["items"][ii]["id"])
         session_ids = {it["id"] for it in program["days"][di]["items"]}
     C.html(f"<div class='k-kicker'>Replacing</div><div data-h='3' style='font:700 1.5rem var(--display);margin:.4rem 0 1rem'>{escape(current['name'])}</div>")
-    options = planner.swap_options(profile, {"id": current["id"]}, session_ids)
+    if st.session_state.get("swap_for") != current["id"]:  # a dialog closed with X leaves its picks behind
+        for k in ("swap_pick", "swap_why", "swap_reason"):
+            st.session_state.pop(k, None)
+        st.session_state.swap_for = current["id"]
+    options = planner.swap_options(profile, current, session_ids)
     if not options:
         st.info("No safe alternatives with your equipment. Try adding equipment in Settings.")
         return
@@ -105,8 +117,8 @@ def swap_dialog(entry: dict | None, program_item: tuple[int, int] | None = None)
             res = None
             try:
                 res = ai.suggest_swap(profile, current, reason, options)
-            except Exception:  # noqa: BLE001
-                pass
+            except (ai.CoachOffline, ai.CoachConfused):
+                st.caption("The coach couldn't answer. Pick from the list below.")
         if res:
             st.session_state.swap_pick = res["id"]
             st.session_state.swap_why = res.get("why", "")
@@ -116,7 +128,7 @@ def swap_dialog(entry: dict | None, program_item: tuple[int, int] | None = None)
     if st.session_state.swap_pick not in ids:
         st.session_state.swap_pick = ids[0]
     pick = st.radio("Pick a replacement", ids, key="swap_pick",
-                    format_func=lambda i: f"{X.get(i)['name']}  ·  {X.equipment_label(X.get(i))}")
+                    format_func=lambda i: f"{X.get(i)['name']}  ·  {X.equipment_label(X.get(i))}  ·  {', '.join(X.get(i)['primaryMuscles'][:2])}")
     keep = st.checkbox("Keep this change in my program", value=True, key="swap_keep") if entry else True
     if st.button("Swap it  ⇄", type="primary", key="swap_go", width="stretch"):
         new = X.get(pick)
@@ -127,10 +139,11 @@ def swap_dialog(entry: dict | None, program_item: tuple[int, int] | None = None)
             db.swap_entry(entry["id"], new["id"], t)
             if keep:
                 sess = db.get_session(entry["session_id"])
-                for it in program["days"][sess["day_index"]]["items"]:
-                    if it["id"] == current["id"]:
-                        it.update(id=new["id"], rx=rx, cue="")
-                db.update_program(program)
+                if sess["program_id"] == program["id"]:  # it may have been redesigned since this session started
+                    for it in program["days"][sess["day_index"]]["items"]:
+                        if it["id"] == current["id"]:
+                            it.update(id=new["id"], rx=rx, cue="")
+                    db.update_program(program)
         else:
             it = program["days"][di]["items"][ii]
             it.update(id=new["id"], rx=P.base_rx(new, profile["goal"], it["rx"].get("minutes", 10)), cue="")

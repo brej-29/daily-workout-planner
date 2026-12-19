@@ -96,7 +96,23 @@ def get_profile() -> dict | None:
 
 
 def save_profile(p: dict) -> None:
+    old = get_profile() or {}
+    if old.get("units", "kg") != p.get("units", "kg"):
+        _convert_weights(2.20462 if p["units"] == "lb" else 1 / 2.20462)
     kv_set("profile", p)
+
+
+def _convert_weights(factor: float) -> None:
+    """Weights are stored as plain numbers in the athlete's unit, so switching kg/lb has to rewrite the log."""
+    def conv(w):
+        return round(w * factor * 2) / 2 if w else w
+
+    with conn() as c:
+        for r in c.execute("SELECT id, sets, target FROM entries").fetchall():
+            sets = [{**s, "w": conv(s["w"])} if "w" in s else s for s in json.loads(r["sets"])]
+            target = json.loads(r["target"])
+            target["weight"] = conv(target.get("weight"))
+            c.execute("UPDATE entries SET sets=?, target=? WHERE id=?", (json.dumps(sets), json.dumps(target), r["id"]))
 
 
 def get_ai_settings() -> dict:
@@ -294,10 +310,10 @@ def cache_set(key: str, value: Any) -> None:
 
 def export_all() -> dict:
     with conn() as c:
-        return {
-            t: [dict(r) for r in c.execute(f"SELECT * FROM {t}").fetchall()]
-            for t in ("kv", "programs", "sessions", "entries", "chat")
-        }
+        out = {t: [dict(r) for r in c.execute(f"SELECT * FROM {t}").fetchall()]
+               for t in ("kv", "programs", "sessions", "entries", "chat")}
+    out["kv"] = [r for r in out["kv"] if r["key"] != "ai"]  # people share exports; the API key lives in here
+    return out
 
 
 def reset_all() -> None:

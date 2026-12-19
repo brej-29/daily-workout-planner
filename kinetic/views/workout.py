@@ -1,7 +1,7 @@
 """Live workout: one exercise at a time, logged set by set, then a celebration."""
 from __future__ import annotations
 
-from datetime import datetime
+import re
 from html import escape
 
 import streamlit as st
@@ -27,13 +27,20 @@ def _rail(entries: list[dict], idx: int) -> str:
     return f"<div class='k-rail'>{''.join(segs)}</div>"
 
 
+@st.dialog("Discard this session?")
+def _discard(session: dict) -> None:
+    st.write("Everything you logged in this session will be deleted. Earlier sessions are not affected.")
+    if st.button("Yes, discard it", type="primary", key="discard_go", width="stretch"):
+        db.discard_session(session["id"])
+        st.session_state.pop("ws_idx", None)
+        st.rerun()
+
+
 def render(profile: dict, program: dict, session: dict) -> None:
     units = profile.get("units", "kg")
     entries = db.session_entries(session["id"])
     pending = [i for i, e in enumerate(entries) if not (e["done"] or e["skipped"])]
     idx = st.session_state.get("ws_idx", pending[0] if pending else len(entries))
-    if idx < len(entries) and (entries[idx]["done"] or entries[idx]["skipped"]):
-        idx = pending[0] if pending else len(entries)
     st.session_state.ws_idx = idx
 
     top_l, top_r = st.columns([3, 1.2], vertical_alignment="center")
@@ -54,7 +61,7 @@ def render(profile: dict, program: dict, session: dict) -> None:
     color = X.KIND_COLORS[ex["kind"]]
     headline = P.headline(t, units)
     nxt = X.get(entries[idx + 1]["exercise_id"])["name"] if idx + 1 < len(entries) else "Finish line"
-    block_label = {"warmup": "Warm-up", "main": "The work", "cardio": "Engine", "cooldown": "Cool-down"}[e["block"]]
+    block_label = common.BLOCK_LABEL[e["block"]]
     cue = next((it.get("cue") for d in program["days"] for it in d["items"] if it["id"] == ex["id"] and it.get("cue")), "")
     why = t.get("reason") or ""
     levelup = ""
@@ -72,11 +79,16 @@ def render(profile: dict, program: dict, session: dict) -> None:
         f"<div class='map'>{body_svg(ex['primaryMuscles'], ex['secondaryMuscles'], color, labels=True)}</div></div>"
     )
 
+    if st.button("? How to do this", key="explain"):
+        dialogs.detail_dialog(ex["id"])
+
     log_col, side_col = st.columns([1.35, 1], gap="large")
     sets: list[dict] = []
     mode = t["mode"]
-    with log_col:
-        C.section("◆", "Log it", "")
+    with log_col, st.container(key="logsets"):
+        hints = ["weight of one dumbbell"] if mode == "weighted" and "dumbbell" in ex["needs"] else []
+        hints += ["reps for each side"] if mode in ("weighted", "reps") and re.search(r"(one|single)[- ](arm|leg)", ex["name"], re.I) else []
+        C.section("◆", "Log it", " · ".join(hints))
         saved = e["sets"]
         n_sets = t.get("sets", 1)
         for k in range(n_sets):
@@ -115,9 +127,6 @@ def render(profile: dict, program: dict, session: dict) -> None:
                 sets.append({"s": m * 60, "done": bool(m)})
             else:
                 sets.append({"s": t.get("sec", 45), "done": True})
-        st.space("small")
-        feel = st.segmented_control("How did that feel?", [P.EASY, P.GOOD, P.TOUGH], format_func=P.FEEL_LABEL.get,
-                                    default=e.get("feel") or P.GOOD, key=f"feel_{e['id']}", required=True)
     with side_col:
         C.section("◆", "Timer", "")
         if mode in ("weighted", "reps"):
@@ -125,49 +134,49 @@ def render(profile: dict, program: dict, session: dict) -> None:
                   hint="Tap a time after each set. You'll hear a chime when rest is over.")
         elif mode in ("hold", "stretch", "flow"):
             sec = t.get("sec", 45)
-            timer(f"hold{e['id']}", "hold", tuple(sorted({20, 30, 45, 60, sec})), sec, color=color,
+            timer(f"hold{e['id']}", "move" if mode == "flow" else "hold", tuple(sorted({20, 30, 45, 60, sec})), sec, color=color,
                   hint="Breathe slowly. Ease off if anything pinches.")
         else:
             timer(f"cardio{e['id']}", "cardio", (), 0, color=color, target_seconds=t["minutes"] * 60,
                   hint="Talk-test pace: short sentences, not singing.")
 
-    st.space("small")
-    a, b, c, d, f = st.columns([2, 1, 1, 1, 1])
+    feel = st.segmented_control("How did that feel?", [P.EASY, P.GOOD, P.TOUGH], format_func=P.FEEL_LABEL.get,
+                                default=e.get("feel") or P.GOOD, key=f"feel_{e['id']}", required=True)
+    a, b = st.columns([2, 3])
     with a:
         if st.button("Complete  →", type="primary", key="complete", width="stretch"):
+            if mode == "weighted":  # one weight typed in counts for the sets left blank
+                used = next((s["w"] for s in sets if s["w"] is not None), None)
+                if used is None and any(s["done"] for s in sets):
+                    st.warning(f"Add the weight you used (in {units}). Next session's target is worked out from it. Enter 0 if you used none.")
+                    st.stop()
+                for s in sets:
+                    s["w"] = used if s["w"] is None else s["w"]
             done_any = any(s["done"] for s in sets)
             db.save_entry(e["id"], sets, feel, done=done_any, skipped=not done_any)
             st.session_state.ws_idx = idx + 1
             st.rerun()
-    with b:
+    with b, st.container(horizontal=True):
+        if idx > 0 and st.button("← Back", key="back", width="stretch"):
+            st.session_state.ws_idx = idx - 1  # what was logged there stays logged unless it is changed
+            st.rerun()
+        if st.button("⇄ Swap", key="swap", width="stretch"):
+            dialogs.swap_dialog(e)
         if st.button("Skip", key="skip", width="stretch"):
             db.save_entry(e["id"], [], None, done=False, skipped=True)
             st.session_state.ws_idx = idx + 1
-            st.rerun()
-    with c:
-        if st.button("⇄ Swap", key="swap", width="stretch"):
-            dialogs.swap_dialog(e)
-    with d:
-        if st.button("? Explain", key="explain", width="stretch"):
-            dialogs.detail_dialog(ex["id"])
-    with f:
-        if idx > 0 and st.button("← Back", key="back", width="stretch"):
-            st.session_state.ws_idx = idx - 1
-            prev = entries[idx - 1]
-            db.save_entry(prev["id"], prev["sets"], prev["feel"], done=False, skipped=False)
             st.rerun()
 
     st.space("large")
     with st.expander("Session options"):
         x1, x2 = st.columns(2)
         with x1:
-            if st.button("Finish early & save", key="finish_early", width="stretch"):
+            if st.button("Finish early & save", key="finish_early", width="stretch",
+                         help="Keeps every move you have completed. The one on screen counts only after Complete."):
                 _finish(session)
         with x2:
             if st.button("Discard this session", key="discard", width="stretch"):
-                db.discard_session(session["id"])
-                st.session_state.pop("ws_idx", None)
-                st.rerun()
+                _discard(session)
 
 
 def _finish_panel(profile: dict, session: dict, entries: list[dict]) -> None:
@@ -182,12 +191,15 @@ def _finish_panel(profile: dict, session: dict, entries: list[dict]) -> None:
     with b:
         if st.button("← Review", key="review", width="stretch"):
             st.session_state.ws_idx = max(0, len(entries) - 1)
-            last = entries[-1]
-            db.save_entry(last["id"], last["sets"], last["feel"], done=False, skipped=False)
             st.rerun()
 
 
 def _finish(session: dict) -> None:
+    if not any(e["done"] for e in db.session_entries(session["id"])):  # an empty session must not count or move the rotation on
+        db.discard_session(session["id"])
+        st.session_state.pop("ws_idx", None)
+        st.toast("Nothing was logged, so this session wasn't saved.")
+        st.rerun()
     db.finish_session(session["id"])
     st.session_state.just_finished = session["id"]
     st.session_state.pop("ws_idx", None)
@@ -201,11 +213,11 @@ def celebrate(profile: dict, session_id: int) -> None:
         st.session_state.pop("just_finished", None)
         st.rerun()
     entries = [e for e in db.session_entries(session_id) if e["done"] and not e["skipped"]]
-    dur = (datetime.fromisoformat(s["finished_at"]) - datetime.fromisoformat(s["started_at"])).total_seconds() / 60
+    moving = sum(P.entry_minutes(e) for e in entries)  # the same sum Progress shows; the clock would count a lunch break
     volume = sum(P.entry_volume(e) for e in entries)
     prs: list[str] = []
     for e in entries:
-        prev = [h for h in db.history(e["exercise_id"], 30) if h["session_id"] != session_id]
+        prev = [h for h in db.history(e["exercise_id"], 10_000) if h["session_id"] != session_id]
         for p in P.personal_records(e, prev):
             prs.append(f"{X.get(e['exercise_id'])['name']} · {p}{' ' + units if 'Heaviest' in p else ''}")
     feels = [e["feel"] for e in entries if e.get("feel")]
@@ -219,9 +231,10 @@ def celebrate(profile: dict, session_id: int) -> None:
         f"<p class='k-sub'>That's another brick in the wall you're building.</p>"
         f"<div style='margin-top:1.2rem'>{pr_html}</div></div>"
     )
-    cols = st.columns(4)
-    tiles = [("Minutes", round(dur), "min", "#FF5B23"), ("Moves", len(entries), "", "#FF3E7A"),
-             ("Volume", round(volume), units, "#FFC23D"), ("Effort", feel_avg or 0, "/ 3", "#8F7BFF")]
+    with st.container(key="stats_win"):
+        cols = st.columns(4)
+    tiles = [("Time moving", round(moving), "min", "#FF5B23"), ("Moves", len(entries), "", "#FF3E7A"),
+             ("Volume", round(volume), units, "#FFC23D"), ("Effort", P.FEEL_LABEL[round(feel_avg)] if feel_avg else "Not rated", "", "#8F7BFF")]
     for i, (col, (lab, val, unit, colr)) in enumerate(zip(cols, tiles)):
         with col:
             C.html(C.stat(lab, val, unit, colr, delay=i + 1))
@@ -229,15 +242,18 @@ def celebrate(profile: dict, session_id: int) -> None:
     slot = st.empty()
     debrief = s.get("debrief")
     online, _ = ai.status()
-    if not debrief:
+    if not debrief and st.session_state.get("debrief_failed") != session_id:
         lines = [common.entry_line(e, units) for e in entries if e["block"] in ("main", "cardio")]
         if online:
             C.html(C.coach_say("Looking over your numbers…", meta="· debrief", thinking=True), slot)
-            debrief = common.try_ai(ai.debrief, profile, s["day_name"], lines, prs, feel_avg)
-        if not debrief:
-            debrief = ("Solid work. Every logged set teaches the plan what you can do, so next time the numbers "
-                       "will nudge up where you earned it. Sleep well and drink water.")
-        db.set_session_field(session_id, "debrief", debrief)
+            debrief = common.stream_say(ai.debrief(profile, s["day_name"], lines, prs, feel_avg), slot, "· debrief")
+        if debrief:
+            db.set_session_field(session_id, "debrief", debrief)
+        else:
+            st.session_state.debrief_failed = session_id
+    if not debrief:
+        debrief = ("Solid work. Every logged set teaches the plan what you can do, so next time the numbers "
+                   "will nudge up where you earned it. Sleep well and drink water.")
     C.html(C.coach_say(debrief, meta="· debrief"), slot)
     st.space("small")
     a, b, _ = st.columns([1.4, 1.2, 2.4])

@@ -95,8 +95,8 @@ def body_svg(primary=(), secondary=(), color: str = "#FF5B23", heat: dict | None
 
     lab = ""
     if labels:
-        lab = ("<text x='55' y='196' text-anchor='middle' style='font:600 6px JetBrains Mono,monospace;letter-spacing:.2em;fill:#5D5A55'>FRONT</text>"
-               "<text x='165' y='196' text-anchor='middle' style='font:600 6px JetBrains Mono,monospace;letter-spacing:.2em;fill:#5D5A55'>BACK</text>")
+        lab = ("<text x='55' y='196' text-anchor='middle' style='font:600 6px JetBrains Mono,monospace;letter-spacing:.2em;fill:#918C84'>FRONT</text>"
+               "<text x='165' y='196' text-anchor='middle' style='font:600 6px JetBrains Mono,monospace;letter-spacing:.2em;fill:#918C84'>BACK</text>")
     return (
         "<svg class='k-body' viewBox='18 0 184 200' xmlns='http://www.w3.org/2000/svg'>"
         + _figure(FRONT, FRONT_BASE, 0, cls_for, style_for)

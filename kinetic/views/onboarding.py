@@ -18,10 +18,9 @@ EXAMPLES = {
 
 
 def _steps(n: int) -> None:
-    labels = ["Welcome", "Coach", "You", "Tune", "Program"]
     dots = "".join(
-        f"<div style='flex:1;height:4px;border-radius:4px;background:{'linear-gradient(90deg,#FF5B23,#FF3E7A)' if i <= n else 'rgba(255,255,255,.07)'};"
-        f"transition:all .6s'></div>" for i in range(len(labels))
+        f"<div style='flex:1;height:4px;border-radius:4px;background:{'linear-gradient(90deg,#FF5B23,#FF3E7A)' if i < n else 'rgba(255,255,255,.07)'};"
+        f"transition:all .6s'></div>" for i in range(4)
     )
     C.html(f"<div style='display:flex;gap:6px;margin:.4rem 0 2.2rem'>{dots}</div>")
 
@@ -49,14 +48,14 @@ def render() -> None:
             if st.button("Begin  →", type="primary", key="ob_next", width="stretch"):
                 st.session_state.ob_step = 1
                 st.rerun()
-        C.html(C.marquee([("Exercises", "887"), ("Strength", "·"), ("Bodyweight", "·"), ("Cardio", "·"), ("Mobility", "·"),
+        C.html(C.marquee([("Exercises", str(len(X.catalog()))), ("Strength", ""), ("Bodyweight", ""), ("Cardio", ""), ("Mobility", ""),
                           ("Runs", "offline"), ("Your data", "stays here"), ("Progression", "automatic")]))
         return
 
     _steps(step)
 
     if step == 1:
-        C.html("<div class='k-step rise'>Step 01 — Connect your coach</div>"
+        C.html("<div class='k-step rise'>Step 01 · Connect your coach</div>"
                "<div data-h='2' class='k-h2 rise d1'>Meet the brain behind your plan.</div>"
                "<p class='k-lede rise d2'>Kinetic's coach runs on a language model. Use a free local one with Ollama "
                "(nothing leaves your computer) or plug in another provider.</p>")
@@ -77,7 +76,7 @@ def render() -> None:
 
     if step == 2:
         name = ""
-        C.html("<div class='k-step rise'>Step 02 — Tell me about you</div>"
+        C.html("<div class='k-step rise'>Step 02 · Tell me about you</div>"
                "<div data-h='2' class='k-h2 rise d1'>Talk to me like you'd talk to a coach.</div>"
                "<p class='k-lede rise d2'>Your goals, your time, what you have at home, anything that hurts. "
                "Plain words are perfect.</p>")
@@ -89,12 +88,16 @@ def render() -> None:
                                  "my right shoulder clicks, 3 days a week, 30 minutes…")
         online, _ = ai.status()
         slot = st.empty()
-        a, b, _ = st.columns([1.5, 1.3, 2.2])
+        a, b, c, _ = st.columns([1.5, 1.3, 1, 1.2])
         with a:
             go = st.button("Read me, coach  →", type="primary", key="ob_intake", width="stretch",
                            disabled=not (online and st.session_state.ob_text.strip()))
         with b:
             manual = st.button("I'll fill it in myself", key="ob_manual", width="stretch")
+        with c:
+            if st.button("← Back", key="ob_back", width="stretch"):
+                st.session_state.ob_step = 1
+                st.rerun()
         if go:
             C.html(C.loader("Your coach is listening"), slot)
             try:
@@ -116,7 +119,7 @@ def render() -> None:
 
     if step == 3:
         draft = st.session_state.get("ob_draft", {})
-        C.html("<div class='k-step rise'>Step 03 — Fine-tune</div>"
+        C.html("<div class='k-step rise'>Step 03 · Fine-tune</div>"
                "<div data-h='2' class='k-h2 rise d1'>Here's what I heard.</div>")
         if draft.get("summary"):
             C.html(C.coach_say(draft["summary"], meta="· intake"))
@@ -145,10 +148,11 @@ def render() -> None:
             st.session_state.ob_program = planner.generate(profile, use_ai=online)
             slot.empty()
         prog = st.session_state.ob_program
-        C.html(f"<div class='k-step rise'>Step 04 — Your program</div>"
+        C.html(f"<div class='k-step rise'>Step 04 · Your program</div>"
                f"<div data-h='2' class='k-mega' style='font-size:clamp(2.6rem,7vw,5.6rem);margin-top:.8rem'>{C.letters(prog['name'], .1, .04, accent_from=1)}</div>")
         if prog.get("intro"):
             C.html(C.coach_say(prog["intro"], meta="· designed for you"))
+        common.ai_problem(prog)
         cols = st.columns(len(prog["days"]))
         for i, (col, day) in enumerate(zip(cols, prog["days"])):
             mains = [X.get(it["id"]) for it in day["items"] if it["block"] in ("main", "cardio")]
@@ -163,7 +167,7 @@ def render() -> None:
                        f"<div data-h='3' style='font:700 1.5rem var(--display);margin:.5rem 0 .2rem;letter-spacing:-.03em'>{escape(day['name'])}</div>"
                        f"<div style='font:italic 1.05rem var(--serif);color:#9C958A;margin-bottom:.8rem'>{escape(day['focus'])}</div>{rows}</div>")
         st.space("medium")
-        a, b, _ = st.columns([1.5, 1.4, 2.1])
+        a, b, c, _ = st.columns([1.5, 1.4, 1, 1.1])
         with a:
             if st.button("Enter Kinetic  →", type="primary", key="ob_go", width="stretch"):
                 profile = {k: v for k, v in profile.items() if k != "summary"}
@@ -176,4 +180,9 @@ def render() -> None:
         with b:
             if st.button("↻ Design another", key="ob_again", width="stretch"):
                 st.session_state.pop("ob_program", None)
+                st.rerun()
+        with c:
+            if st.button("← Back", key="ob_back", width="stretch"):
+                st.session_state.ob_draft = profile
+                st.session_state.ob_step = 3
                 st.rerun()

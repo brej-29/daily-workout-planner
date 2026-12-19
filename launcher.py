@@ -53,9 +53,9 @@ def serve(port: int) -> None:
     sys.exit(stcli.main())
 
 
-def wait_ready(port: int, timeout: float = 90) -> bool:
+def wait_ready(port: int, server: subprocess.Popen, timeout: float = 90) -> bool:
     deadline = time.time() + timeout
-    while time.time() < deadline:
+    while time.time() < deadline and server.poll() is None:
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/_stcore/health", timeout=1) as r:
                 if r.status == 200:
@@ -81,7 +81,7 @@ def main() -> None:
         except ImportError:
             webview = None
         if webview is None or "--browser" in sys.argv:
-            if wait_ready(port):
+            if wait_ready(port, server):
                 webbrowser.open(url)
             server.wait()
             return
@@ -89,8 +89,10 @@ def main() -> None:
                                        background_color="#09090B")
 
         def boot() -> None:
-            if wait_ready(port):
+            if wait_ready(port, server):
                 window.load_url(url)
+            else:
+                window.load_html(SPLASH.replace("WARMING UP", "KINETIC COULD NOT START. CLOSE THIS WINDOW AND TRY AGAIN."))
 
         webview.start(boot)
     finally:
