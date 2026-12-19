@@ -7,6 +7,7 @@ import streamlit as st
 
 from .. import ai, db, planner
 from .. import exercises as X
+from ..config import hosted_demo
 from ..ui import components as C
 from . import common
 
@@ -34,11 +35,12 @@ def _set_example(choice_key: str) -> None:
 def render() -> None:
     st.session_state.setdefault("ob_step", 0)
     step = st.session_state.ob_step
+    hosted = hosted_demo()  # no coach to connect there, and nothing is kept
 
     if step == 0:
         C.html(
             "<div style='padding:9vh 0 2rem;position:relative'>"
-            "<div class='k-kicker rise'><span class='dot'></span>Local · private · AI-coached</div>"
+            "<div class='k-kicker rise'><span class='dot'></span>" + ("Online demo · nothing is kept" if hosted else "Local · private · AI-coached") + "</div>"
             f"<div data-h='1' class='k-mega' style='margin-top:1.6rem'>{C.letters('KINETIC', 0.15, 0.07)}</div>"
             "<p class='k-lede rise d5' style='margin-top:1.6rem;font-size:1.9rem'>Your first hundred workouts, coached.<br>"
             "<span style='color:#8C877F'>A plan that remembers you, and gets a little harder every time you get a little stronger.</span></p></div>"
@@ -46,10 +48,10 @@ def render() -> None:
         a, b, _ = st.columns([1.3, 1, 3])
         with a:
             if st.button("Begin  →", type="primary", key="ob_next", width="stretch"):
-                st.session_state.ob_step = 1
+                st.session_state.ob_step = 2 if hosted else 1
                 st.rerun()
         C.html(C.marquee([("Exercises", str(len(X.catalog()))), ("Strength", ""), ("Bodyweight", ""), ("Cardio", ""), ("Mobility", ""),
-                          ("Runs", "offline"), ("Your data", "stays here"), ("Progression", "automatic")]))
+                          *([] if hosted else [("Runs", "offline"), ("Your data", "stays here")]), ("Progression", "automatic")]))
         return
 
     _steps(step)
@@ -96,7 +98,7 @@ def render() -> None:
             manual = st.button("I'll fill it in myself", key="ob_manual", width="stretch")
         with c:
             if st.button("← Back", key="ob_back", width="stretch"):
-                st.session_state.ob_step = 1
+                st.session_state.ob_step = 0 if hosted else 1
                 st.rerun()
         if go:
             C.html(C.loader("Your coach is listening"), slot)
@@ -113,8 +115,9 @@ def render() -> None:
             st.session_state.ob_step = 3
             st.rerun()
         if not online:
-            C.html("<div class='k-note' style='margin-top:.6rem'>Coach offline: fill in your details yourself, "
-                   "or go back and connect a model.</div>")
+            C.html("<div class='k-note' style='margin-top:.6rem'>" + (
+                "The AI coach is off in this online demo: press “I'll fill it in myself”." if hosted else
+                "Coach offline: fill in your details yourself, or go back and connect a model.") + "</div>")
         return
 
     if step == 3:

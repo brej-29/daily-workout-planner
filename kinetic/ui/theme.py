@@ -64,11 +64,11 @@ GRAIN = (
 )
 
 CSS = r"""
-@font-face{font-family:'Unbounded';src:url('/app/static/fonts/Unbounded.ttf') format('truetype');font-weight:200 900;font-display:swap}
-@font-face{font-family:'Bricolage';src:url('/app/static/fonts/BricolageGrotesque.ttf') format('truetype');font-weight:200 800;font-display:swap}
-@font-face{font-family:'Instrument Serif';src:url('/app/static/fonts/InstrumentSerif-Italic.ttf') format('truetype');font-style:italic;font-display:swap}
-@font-face{font-family:'Instrument Serif';src:url('/app/static/fonts/InstrumentSerif-Regular.ttf') format('truetype');font-style:normal;font-display:swap}
-@font-face{font-family:'JetBrains Mono';src:url('/app/static/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;font-display:swap}
+@font-face{font-family:'Unbounded';src:url('app/static/fonts/Unbounded.ttf') format('truetype');font-weight:200 900;font-display:swap}
+@font-face{font-family:'Bricolage';src:url('app/static/fonts/BricolageGrotesque.ttf') format('truetype');font-weight:200 800;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url('app/static/fonts/InstrumentSerif-Italic.ttf') format('truetype');font-style:italic;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url('app/static/fonts/InstrumentSerif-Regular.ttf') format('truetype');font-style:normal;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('app/static/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;font-display:swap}
 
 :root{
   --ink:#09090B; --ink2:#111114; --ink3:#18181C; --line:rgba(243,238,230,.08); --line2:rgba(243,238,230,.14);
@@ -112,7 +112,7 @@ p,li,label,span,div{font-family:inherit}
 @keyframes drift1{to{transform:translate(18vw,14vh) scale(1.15)}}
 @keyframes drift2{to{transform:translate(-22vw,-10vh) scale(.85)}}
 @keyframes drift3{to{transform:translate(-18vw,-12vh) scale(1.1)}}
-.k-topo,.k-topo-lit{position:absolute;inset:-4%;width:108%;height:108%;animation:topo 140s ease-in-out infinite alternate}
+.k-topo,.k-topo-lit{position:absolute;inset:-4%;width:108%;height:108%}
 .k-topo path{fill:none;stroke:rgba(243,238,230,.045);stroke-width:1}
 .k-topo path.ix{stroke:rgba(243,238,230,.09);stroke-width:1.2}
 .k-topo text,.k-topo-lit text{font:9px var(--mono);fill:rgba(243,238,230,.16);letter-spacing:.1em}
@@ -121,17 +121,16 @@ p,li,label,span,div{font-family:inherit}
 .k-topo-lit text{fill:var(--ember2)}
 .k-topo-lit{-webkit-mask-image:radial-gradient(circle at var(--cx) var(--cy),#000 0,rgba(0,0,0,.35) 9vmax,transparent 22vmax);
   mask-image:radial-gradient(circle at var(--cx) var(--cy),#000 0,rgba(0,0,0,.35) 9vmax,transparent 22vmax)}
-@keyframes topo{to{transform:translate(-2.5%,-1.5%) scale(1.05) rotate(.6deg)}}
 .k-grid{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
   background-size:88px 88px;opacity:.35;-webkit-mask-image:linear-gradient(180deg,#000 0,transparent 38%);mask-image:linear-gradient(180deg,#000 0,transparent 38%)}
-.k-grain{position:absolute;inset:-50%;background-image:url("__GRAIN__");opacity:.075;mix-blend-mode:overlay;animation:grain 1.2s steps(6) infinite}
-@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-4%)}60%{transform:translate(-4%,-2%)}80%{transform:translate(3%,4%)}100%{transform:translate(0,0)}}
+.k-grain{position:absolute;inset:-50%;background-image:url("__GRAIN__");opacity:.075;mix-blend-mode:overlay}
 .k-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.65) 100%)}
 
 /* ---------- motion primitives ---------- */
-@keyframes rise{from{opacity:0;transform:translateY(22px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+/* Entrances start visible: from opacity 0, every page change flashed an empty screen. No blur: it is redrawn each frame. */
+@keyframes rise{from{opacity:.55;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
-@keyframes letter{from{opacity:0;transform:translateY(.6em) rotate(6deg);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes letter{from{opacity:.55;transform:translateY(.12em)}to{opacity:1;transform:none}}
 @keyframes sweep{from{transform:translateX(-120%) skewX(-20deg)}to{transform:translateX(320%) skewX(-20deg)}}
 @keyframes pulseDot{0%,100%{box-shadow:0 0 0 0 rgba(255,91,35,.55)}50%{box-shadow:0 0 0 7px rgba(255,91,35,0)}}
 @keyframes marquee{to{transform:translateX(-50%)}}
@@ -207,6 +206,7 @@ p,li,label,span,div{font-family:inherit}
 [data-testid="stButton"] button p,[data-testid="stDownloadButton"] button p{font:inherit!important}
 button[data-testid="stBaseButton-primary"]{background:linear-gradient(180deg,#FF7A45 0%,#FF5B23 55%,#E9471A 100%)!important;color:#140803!important;border:0!important;
   box-shadow:0 14px 40px -14px rgba(255,91,35,.9),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.15)}
+button[data-testid="stBaseButton-primary"]:disabled{opacity:.35;box-shadow:none!important;pointer-events:none}
 button[data-testid="stBaseButton-primary"]::after{content:"";position:absolute;top:0;left:0;width:30%;height:100%;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-120%) skewX(-20deg)}
 button[data-testid="stBaseButton-primary"]:hover::after{animation:sweep .9s var(--ease)}
@@ -331,7 +331,7 @@ div[role="dialog"] h2{font:700 1.2rem var(--display)!important}
 /* body map */
 .k-body .m{fill:rgba(243,238,230,.07);stroke:rgba(243,238,230,.16);stroke-width:.5;transition:fill .5s}
 .k-body .base{fill:rgba(243,238,230,.035);stroke:rgba(243,238,230,.1);stroke-width:.5}
-.k-body .m.p{fill:var(--c,#FF5B23);stroke:#FFD0B8;filter:drop-shadow(0 0 4px var(--c,#FF5B23));animation:breathe 2.6s ease-in-out infinite}
+.k-body .m.p{fill:var(--c,#FF5B23);stroke:#FFD0B8;filter:drop-shadow(0 0 4px var(--c,#FF5B23))}
 .k-body .m.s{fill:var(--c,#FF5B23);fill-opacity:.32;stroke:rgba(255,138,76,.5)}
 
 /* workout focus */
@@ -443,12 +443,15 @@ JS = r"""
 <span class="k-js"></span><script>
 (function(){
   if (window.__kineticFx) return; window.__kineticFx = true;
-  const root = document.documentElement; let tx = innerWidth*.5, ty = innerHeight*.4, x = tx, y = ty;
-  addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY;
+  let raf = 0, tx = innerWidth*.5, ty = innerHeight*.4, x = tx, y = ty;
+  addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; raf = raf || requestAnimationFrame(light);
     const card = e.target.closest && e.target.closest('.k-card');
     if (card){ const r = card.getBoundingClientRect(); card.style.setProperty('--mx', (e.clientX-r.left)+'px'); card.style.setProperty('--my', (e.clientY-r.top)+'px'); }
   }, {passive:true});
-  (function loop(){ x += (tx-x)*.08; y += (ty-y)*.08; root.style.setProperty('--cx', x+'px'); root.style.setProperty('--cy', y+'px'); requestAnimationFrame(loop); })();
+  // Set on the lit map only, and stop once settled: on <html> every frame restyles the whole page (22 fps instead of 118).
+  function light(){ x += (tx-x)*.12; y += (ty-y)*.12; const el = document.querySelector('.k-topo-lit');
+    if (el){ el.style.setProperty('--cx', x+'px'); el.style.setProperty('--cy', y+'px'); }
+    raf = Math.abs(tx-x)+Math.abs(ty-y) > .5 ? requestAnimationFrame(light) : 0; }
   // count-up numbers
   const seen = new WeakSet();
   const tick = () => { document.querySelectorAll('.k-count').forEach(el => { if (seen.has(el)) return; seen.add(el);
