@@ -203,3 +203,14 @@ def test_hosted_demo_makes_no_local_privacy_claims_and_skips_the_coach_step(monk
     assert not at.exception and "nothing is kept" in page and "stays here" not in page and "private" not in page
     at.button(key="ob_next").click().run()
     assert not at.exception and at.button(key="ob_manual")
+
+
+def test_page_effects_stay_cheap_and_never_blank_the_page():
+    import re
+
+    from kinetic.ui import theme
+
+    assert "documentElement" not in theme.JS  # a per-frame style on <html> restyles every element on the page
+    for name in ("rise", "letter"):
+        frames = re.search(rf"@keyframes {name}\{{from\{{(.*?)\}}", theme.CSS).group(1)
+        assert "blur" not in frames and float(re.search(r"opacity:([\d.]+)", frames).group(1)) >= .5
